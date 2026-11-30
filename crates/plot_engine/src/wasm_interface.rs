@@ -71,6 +71,23 @@ impl PlotEngine {
         Ok(())
     }
 
+    #[wasm_bindgen(js_name = "zoom")]
+    pub fn zoom(&mut self, factor: f64) -> Result<(), PlotError> {
+        self.with_state(|state| state.zoom_all(factor))?;
+        self.request_redraw();
+        Ok(())
+    }
+
+    #[wasm_bindgen(js_name = "addOffset")]
+    pub fn add_offset(
+        &mut self,
+        #[wasm_bindgen(js_name = xShift)] x_shift: f64,
+        #[wasm_bindgen(js_name = yShift)] y_shift: f64,
+    ) -> Result<(), PlotError> {
+        self.with_state(|state| state.add_offset_all(x_shift, y_shift))?;
+        self.request_redraw();
+        Ok(())
+    }
 
     /// Borrows the graph state once per operation.
     fn with_state<T>(

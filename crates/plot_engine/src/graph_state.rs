@@ -19,6 +19,8 @@ pub struct Curve {
 pub struct GraphState {
     pub changed: bool,
     pub curves: Vec<Curve>,
+    pub offset: (f64, f64),
+    pub zoom: f64,
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
@@ -28,6 +30,8 @@ impl GraphState {
         Self {
             changed: false,
             curves: Vec::new(),
+            offset: (0.0, 0.0),
+            zoom: 0.0,
         }
     }
 
@@ -57,12 +61,19 @@ impl GraphState {
         Ok(id)
     }
 
-    pub fn push_function(&mut self, mathematician: Mathematician, color: [f32; 3]) -> Result<u8, PlotError> {
+    pub fn push_function(
+        &mut self,
+        mut mathematician: Mathematician,
+        color: [f32; 3],
+    ) -> Result<u8, PlotError> {
         let id = self.get_free_id()?;
+        mathematician
+            .add_offset(self.offset.0, self.offset.1)
+            .map_err(math_error)?;
         let new_curve = Curve {
             id,
             mathematician,
-            color
+            color,
         };
         self.curves.push(new_curve);
         self.changed = true;
@@ -91,6 +102,9 @@ impl GraphState {
                 .map_err(math_error)?;
         }
 
+        self.offset.0 += x_shift;
+        self.offset.1 += y_shift;
+
         self.changed = true;
         Ok(())
     }
@@ -107,6 +121,7 @@ impl GraphState {
         for el in self.curves.iter_mut() {
             el.mathematician.zoom(factor).map_err(math_error)?;
         }
+        self.zoom += factor;
         self.changed = true;
         Ok(())
     }
