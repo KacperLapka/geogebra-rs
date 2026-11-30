@@ -71,7 +71,6 @@ impl PlotEngine {
         Ok(())
     }
 
-
     /// Borrows the graph state once per operation.
     fn with_state<T>(
         &self,

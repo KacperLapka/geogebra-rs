@@ -3,6 +3,8 @@ use num_complex::Complex;
 use symb_anafis::diff;
 use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 
+mod function;
+
 #[wasm_bindgen]
 #[derive(Clone)]
 pub struct PointResult {
@@ -90,8 +92,8 @@ impl Mathematician {
         self.points_normalised_second_derivative =
             scale_points(&raw_sec, start, end, self.y_offset);
 
-		let _ = self.calc_roots_critials_inflections();
-		let _ = self.tangent_to_function();
+        let _ = self.calc_roots_critials_inflections();
+        let _ = self.tangent_to_function();
 
         Ok(())
     }
@@ -181,8 +183,8 @@ impl Mathematician {
         self.roots.clear();
         self.criticals.clear();
         self.inflections.clear();
-		
-		let tolerance = 0.0001;
+
+        let tolerance = 0.0001;
 
         let pts_f = &self.points_normalised_function;
         let pts_c = &self.points_normalised_derivative;
@@ -209,7 +211,7 @@ impl Mathematician {
     }
 
     //======================================
-    //getters 
+    //getters
     #[wasm_bindgen(getter)]
     pub fn function(&self) -> String {
         self.function.clone()
@@ -230,21 +232,20 @@ impl Mathematician {
         self.points_normalised_function.clone()
     }
 
+    #[wasm_bindgen(getter)]
+    pub fn roots(&self) -> Vec<f64> {
+        self.roots.clone()
+    }
 
     #[wasm_bindgen(getter)]
-	pub fn roots(&self) -> Vec<f64> {
-		self.roots.clone()
-	}
+    pub fn criticals(&self) -> Vec<f64> {
+        self.criticals.clone()
+    }
 
     #[wasm_bindgen(getter)]
-	pub fn criticals(&self) -> Vec<f64> {
-		self.criticals.clone()
-	}
-
-    #[wasm_bindgen(getter)]
-	pub fn inflections(&self) -> Vec<f64> {
-		self.inflections.clone()
-	}
+    pub fn inflections(&self) -> Vec<f64> {
+        self.inflections.clone()
+    }
 
     #[wasm_bindgen(getter)]
     pub fn points_normalised_derivative(&self) -> Vec<PointResult> {
@@ -260,9 +261,9 @@ impl Mathematician {
     pub fn tangent_function_points(&self) -> Vec<PointResult> {
         self.tangent_function_points.clone()
     }
-	
-	//=====================
-	//Setters
+
+    //=====================
+    //Setters
     #[wasm_bindgen(setter)]
     pub fn set_start(&mut self, start: f64) {
         self.start = Some(start);

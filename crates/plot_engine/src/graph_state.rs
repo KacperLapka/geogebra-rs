@@ -57,12 +57,16 @@ impl GraphState {
         Ok(id)
     }
 
-    pub fn push_function(&mut self, mathematician: Mathematician, color: [f32; 3]) -> Result<u8, PlotError> {
+    pub fn push_function(
+        &mut self,
+        mathematician: Mathematician,
+        color: [f32; 3],
+    ) -> Result<u8, PlotError> {
         let id = self.get_free_id()?;
         let new_curve = Curve {
             id,
             mathematician,
-            color
+            color,
         };
         self.curves.push(new_curve);
         self.changed = true;

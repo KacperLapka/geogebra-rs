@@ -14,8 +14,8 @@ use lyon_tessellation::{
 };
 use math_engine::Mathematician;
 
-use crate::pipelines::Vertex;
 use crate::graph_state::Curve;
+use crate::pipelines::Vertex;
 
 /// Number of samples produced by `math_engine`; the path contract expects this
 /// exact count.
@@ -36,7 +36,11 @@ const CURVE_COLOR: [f32; 3] = [1.0, 0.0, 0.0];
 /// letting the renderer keep an empty scene instead of uploading invalid
 /// geometry.
 fn mathematician_to_path(mathematician: &Mathematician) -> Option<Path> {
-    let points = mathematician.points_normalised_function().iter().map(|el| el.y() as f32).collect();
+    let points = mathematician
+        .points_normalised_function()
+        .iter()
+        .map(|el| el.y() as f32)
+        .collect();
     points_raw_to_path(&points)
 }
 
@@ -92,18 +96,18 @@ pub fn tessellate_curves(curves: &[Curve]) -> VertexBuffers<Vertex, u16> {
     let mut geometry = VertexBuffers::new();
     let mut tessellator = StrokeTessellator::new();
 
-    for curve in curves.iter() { 
+    for curve in curves.iter() {
         if let Some(p) = mathematician_to_path(&curve.mathematician) {
-    tessellator
-        .tessellate_path(
-            &p,
-            &StrokeOptions::default().with_line_width(CURVE_WIDTH),
-            &mut BuffersBuilder::new(&mut geometry, |vertex: StrokeVertex| Vertex {
-                position: [vertex.position().x, vertex.position().y, 0.0],
-                color: CURVE_COLOR,
-            }),
-        )
-        .expect("curve tessellation should not fail for a valid path");
+            tessellator
+                .tessellate_path(
+                    &p,
+                    &StrokeOptions::default().with_line_width(CURVE_WIDTH),
+                    &mut BuffersBuilder::new(&mut geometry, |vertex: StrokeVertex| Vertex {
+                        position: [vertex.position().x, vertex.position().y, 0.0],
+                        color: CURVE_COLOR,
+                    }),
+                )
+                .expect("curve tessellation should not fail for a valid path");
         }
     }
 
