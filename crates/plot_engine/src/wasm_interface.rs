@@ -14,7 +14,6 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use lyon_tessellation::Orientation::Vertical;
 use math_engine::Mathematician;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
@@ -67,10 +66,10 @@ impl PlotEngine {
 
     // Add function to the graph
     #[wasm_bindgen(js_name = "addToGraph")]
-    pub fn add_to_graph(&mut self, mathematician: Mathematician) -> Result<(), PlotError> {
-        self.with_state(|state| state.push_function(mathematician, [1.0, 0.0, 0.0]))?;
+    pub fn add_to_graph(&mut self, mathematician: Mathematician) -> Result<u8, PlotError> {
+        let id = self.with_state(|state| state.push_function(mathematician, [1.0, 0.0, 0.0]))?;
         self.request_redraw();
-        Ok(())
+        Ok(id)
     }
 
     #[wasm_bindgen(js_name = "zoom")]
