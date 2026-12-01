@@ -90,8 +90,9 @@ impl Mathematician {
         self.points_normalised_second_derivative =
             scale_points(&raw_sec, start, end, self.y_offset);
 
-		let _ = self.calc_roots_critials_inflections();
-		let _ = self.tangent_to_function();
+        // żeby frontend wiedział, jeśli liczenie własności lub stycznej się nie powiodło
+        self.calc_roots_critials_inflections()?;
+        self.tangent_to_function()?;
 
         Ok(())
     }
@@ -145,7 +146,9 @@ impl Mathematician {
             .ok_or_else(|| JsValue::from_str("End range not set!"))?;
 
         let builder_d = Builder::new(&self.derivative, ["x"]);
-        let func_d = builder_d.compile().expect("Failed to compile derivative.");
+        let func_d = builder_d
+            .compile()
+            .map_err(|err| format!("Failed to compile function '{}': {err:?}", self.function))?;
         let slope_result = func_d([Complex::new(self.x0, 0.0)]);
         let slope = if slope_result.re.is_finite() {
             slope_result.re
@@ -188,7 +191,11 @@ impl Mathematician {
         let pts_c = &self.points_normalised_derivative;
         let pts_i = &self.points_normalised_second_derivative;
 
-        for i in 0..1000 {
+        let len = pts_f.len().min(pts_c.len()).min(pts_i.len());
+        if len == 0 {
+            return Ok(());
+        }
+        for i in 0..len {
             let p1_f = &pts_f[i];
             let p1_c = &pts_c[i];
             let p1_i = &pts_i[i];
@@ -196,11 +203,9 @@ impl Mathematician {
             if p1_f.y.abs() < tolerance {
                 self.roots.push(p1_f.x);
             }
-
             if p1_c.y.abs() < tolerance {
                 self.criticals.push(p1_c.x);
             }
-
             if p1_i.y.abs() < tolerance {
                 self.inflections.push(p1_i.x);
             }
@@ -285,7 +290,9 @@ pub fn compute_given_function(
     end: f64,
 ) -> Result<Vec<(f64, f64)>, String> {
     let builder = Builder::new(expr_str, ["x"]);
-    let func = builder.compile().expect("Failed to compile: {expr_str}");
+    let func = builder
+    .compile()
+    .map_err(|err| format!("Failed to compile '{expr_str}': {err:?}"))?;
 
     let mut current = start;
     let mut points = Vec::new();
