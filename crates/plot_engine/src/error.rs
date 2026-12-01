@@ -20,6 +20,8 @@ pub enum PlotError {
     InvalidRange,
     /// The zoom factor was not finite or not positive.
     InvalidZoom,
+    /// The color was not between 0 and 255 or array not 3 elements.
+    InvalidColor,
     /// An offset or zoom was requested before a function was loaded.
     NoFunctionLoaded,
     /// `math_engine` failed to differentiate or sample the function.
@@ -49,6 +51,7 @@ impl PlotError {
             Self::EmptyFunction => "EmptyFunction",
             Self::InvalidRange => "InvalidRange",
             Self::InvalidZoom => "InvalidZoom",
+            Self::InvalidColor => "InvalidColor",
             Self::NoFunctionLoaded => "NoFunctionLoaded",
             Self::Math(_) => "MathError",
             Self::StateBusy => "StateBusy",
@@ -79,6 +82,10 @@ impl fmt::Display for PlotError {
                     "zoom factor must be finite and greater than zero"
                 )
             }
+            Self::InvalidColor => write!(
+                formatter,
+                "color not in range 0 and 255 or array not 3 element"
+            ),
             Self::NoFunctionLoaded => write!(formatter, "no function has been loaded yet"),
             Self::Math(message) => write!(formatter, "math engine error: {message}"),
             Self::StateBusy => write!(formatter, "graph state is already borrowed"),

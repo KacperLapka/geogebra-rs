@@ -25,6 +25,13 @@ use crate::app::{App, UserEvent};
 use crate::error::PlotError;
 use crate::graph_state::GraphState;
 
+fn rgb_to_color(rgb: Vec<f32>) -> Result<[f32; 3], PlotError> {
+    match rgb.as_slice() {
+        [r, g, b] => Ok([r / 255.0, g / 255.0, b / 255.0]),
+        _ => Err(PlotError::InvalidColor),
+    }
+}
+
 /// Handle that owns the JS-visible graph state and drives the plot window.
 #[wasm_bindgen]
 pub struct PlotEngine {
@@ -66,8 +73,13 @@ impl PlotEngine {
 
     // Add function to the graph
     #[wasm_bindgen(js_name = "addToGraph")]
-    pub fn add_to_graph(&mut self, mathematician: Mathematician) -> Result<u8, PlotError> {
-        let id = self.with_state(|state| state.push_function(mathematician, [1.0, 0.0, 0.0]))?;
+    pub fn add_to_graph(
+        &mut self,
+        mathematician: Mathematician,
+        color: Option<Vec<f32>>,
+    ) -> Result<u8, PlotError> {
+        let color = rgb_to_color(color.unwrap_or(vec![255.0, 0.0, 0.0]))?;
+        let id = self.with_state(|state| state.push_function(mathematician, color))?;
         self.request_redraw();
         Ok(id)
     }

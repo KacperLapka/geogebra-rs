@@ -14,8 +14,8 @@ use lyon_tessellation::{
 };
 use math_engine::Mathematician;
 
-use crate::pipelines::Vertex;
 use crate::graph_state::Curve;
+use crate::pipelines::Vertex;
 
 /// Number of samples produced by `math_engine`; the path contract expects this
 /// exact count.
@@ -26,8 +26,6 @@ const CURVE_X_START: f32 = -1.0;
 const CURVE_X_STEP: f32 = 2.0 / CURVE_SAMPLE_COUNT as f32;
 /// Stroke width of the curve in clip-space units.
 const CURVE_WIDTH: f32 = 0.008;
-/// Colour applied to every curve vertex.
-const CURVE_COLOR: [f32; 3] = [1.0, 0.0, 0.0];
 
 /// Converts y samples into a polyline spanning clip space.
 ///
@@ -36,7 +34,11 @@ const CURVE_COLOR: [f32; 3] = [1.0, 0.0, 0.0];
 /// letting the renderer keep an empty scene instead of uploading invalid
 /// geometry.
 fn mathematician_to_path(mathematician: &Mathematician) -> Option<Path> {
-    let points = mathematician.points_normalised_function().iter().map(|el| el.y() as f32).collect();
+    let points = mathematician
+        .points_normalised_function()
+        .iter()
+        .map(|el| el.y() as f32)
+        .collect();
     points_raw_to_path(&points)
 }
 
@@ -69,41 +71,22 @@ pub fn points_raw_to_path(points: &Vec<f32>) -> Option<Path> {
     Some(builder.build())
 }
 
-/// Tessellates a curve path into a triangle list with the plot's stroke style.
-pub fn tessellate_curve(path: &Path) -> VertexBuffers<Vertex, u16> {
-    let mut geometry = VertexBuffers::new();
-    let mut tessellator = StrokeTessellator::new();
-
-    tessellator
-        .tessellate_path(
-            path,
-            &StrokeOptions::default().with_line_width(CURVE_WIDTH),
-            &mut BuffersBuilder::new(&mut geometry, |vertex: StrokeVertex| Vertex {
-                position: [vertex.position().x, vertex.position().y, 0.0],
-                color: CURVE_COLOR,
-            }),
-        )
-        .expect("curve tessellation should not fail for a valid path");
-
-    geometry
-}
-
 pub fn tessellate_curves(curves: &[Curve]) -> VertexBuffers<Vertex, u16> {
     let mut geometry = VertexBuffers::new();
     let mut tessellator = StrokeTessellator::new();
 
-    for curve in curves.iter() { 
+    for curve in curves.iter() {
         if let Some(p) = mathematician_to_path(&curve.mathematician) {
-    tessellator
-        .tessellate_path(
-            &p,
-            &StrokeOptions::default().with_line_width(CURVE_WIDTH),
-            &mut BuffersBuilder::new(&mut geometry, |vertex: StrokeVertex| Vertex {
-                position: [vertex.position().x, vertex.position().y, 0.0],
-                color: CURVE_COLOR,
-            }),
-        )
-        .expect("curve tessellation should not fail for a valid path");
+            tessellator
+                .tessellate_path(
+                    &p,
+                    &StrokeOptions::default().with_line_width(CURVE_WIDTH),
+                    &mut BuffersBuilder::new(&mut geometry, |vertex: StrokeVertex| Vertex {
+                        position: [vertex.position().x, vertex.position().y, 0.0],
+                        color: curve.color,
+                    }),
+                )
+                .expect("curve tessellation should not fail for a valid path");
         }
     }
 
