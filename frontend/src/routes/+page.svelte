@@ -111,6 +111,10 @@
 				wlasnosci: ['Obliczenia wykonane natywnie w Rust']
 			};
 
+			plotEngine.listFunctions().forEach((el) => {
+				plotEngine.removeFromGraph(el.id);
+			});
+
 			// updateGraph przyjmuje teraz bezpośrednio string ze wzorem
 			// (jeśli chcesz rysować wykres pochodnej zamiast samej funkcji, przekaż `wyliczonaPochodna`)
 			plotEngine.addToGraph(math);

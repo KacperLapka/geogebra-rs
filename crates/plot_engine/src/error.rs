@@ -38,6 +38,8 @@ pub enum PlotError {
     EventLoop(String),
     /// Too many functions
     TooManyFunctions,
+    /// Requested function not found
+    NotFound,
 }
 
 impl PlotError {
@@ -56,6 +58,7 @@ impl PlotError {
             Self::NotACanvas => "NotACanvas",
             Self::EventLoop(_) => "EventLoopError",
             Self::TooManyFunctions => "TooManyFunctions",
+            Self::NotFound => "NotFound",
         }
     }
 }
@@ -90,6 +93,7 @@ impl fmt::Display for PlotError {
                 write!(formatter, "failed to create the event loop: {message}")
             }
             Self::TooManyFunctions => write!(formatter, "too many functions"),
+            Self::NotFound => write!(formatter, "requested function not found"),
         }
     }
 }

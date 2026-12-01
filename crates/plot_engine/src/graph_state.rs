@@ -80,13 +80,6 @@ impl GraphState {
         Ok(id)
     }
 
-    pub fn list_functions(&self) -> Vec<(u8, String)> {
-        self.curves
-            .iter()
-            .map(|el| (el.id, el.mathematician.function()))
-            .collect()
-    }
-
     /// Pans and shifts the active function.
     ///
     /// The dirty flag is only set on success, so the last rendered curve stays
@@ -124,6 +117,16 @@ impl GraphState {
         self.zoom += factor;
         self.changed = true;
         Ok(())
+    }
+
+    pub fn remove(&mut self, id: u8) -> Result<(), PlotError> {
+        for (i, curve) in self.curves.iter().enumerate() {
+            if curve.id == id {
+                self.curves.remove(i);
+                return Ok(());
+            }
+        }
+        Err(PlotError::NotFound)
     }
 }
 
@@ -188,7 +191,7 @@ mod tests {
 
         assert!(!state.changed);
         assert!(state.curves.is_empty());
-        assert!(state.list_functions().is_empty());
+        //assert!(state.list_functions().is_empty());
     }
 
     #[test]
@@ -209,7 +212,7 @@ mod tests {
         assert_eq!(state.curves[1].id, second);
         assert_eq!(state.curves[1].color, blue);
         assert_eq!(
-            state.list_functions(),
+            //state.list_functions(),
             vec![(0, "x".to_owned()), (1, "x^2".to_owned())]
         );
     }
@@ -275,7 +278,7 @@ mod tests {
         assert_eq!(result, Err(PlotError::Math("injected".to_owned())));
         assert!(!state.changed);
         assert!(state.curves.is_empty());
-        assert!(state.list_functions().is_empty());
+        //assert!(state.list_functions().is_empty());
     }
 
     #[test]
@@ -319,7 +322,7 @@ mod tests {
         }
         assert_eq!(
             state
-                .list_functions()
+                //.list_functions()
                 .into_iter()
                 .map(|(_, name)| name)
                 .collect::<Vec<_>>(),

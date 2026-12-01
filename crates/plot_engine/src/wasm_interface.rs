@@ -14,6 +14,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use lyon_tessellation::Orientation::Vertical;
 use math_engine::Mathematician;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
@@ -64,6 +65,7 @@ impl PlotEngine {
         Ok(Self { graph_state, proxy })
     }
 
+    // Add function to the graph
     #[wasm_bindgen(js_name = "addToGraph")]
     pub fn add_to_graph(&mut self, mathematician: Mathematician) -> Result<(), PlotError> {
         self.with_state(|state| state.push_function(mathematician, [1.0, 0.0, 0.0]))?;
@@ -89,6 +91,28 @@ impl PlotEngine {
         Ok(())
     }
 
+    // Remove function from displaying on the graph
+    #[wasm_bindgen(js_name = "removeFromGraph")]
+    pub fn remove_from_graph(&mut self, id: u8) -> Result<(), PlotError> {
+        self.with_state(|state| state.remove(id))?;
+        Ok(())
+    }
+
+    // Lists Functions with id in a format (id, function string)
+    #[wasm_bindgen(js_name = "listFunctions")]
+    pub fn list_functions(&self) -> Result<Vec<FunctionDescriptor>, PlotError> {
+        self.with_state(|state| {
+            Ok(state
+                .curves
+                .iter()
+                .map(|curve| FunctionDescriptor {
+                    id: curve.id,
+                    function: curve.mathematician.function(),
+                })
+                .collect::<Vec<_>>())
+        })
+    }
+
     /// Borrows the graph state once per operation.
     fn with_state<T>(
         &self,
@@ -107,4 +131,12 @@ impl PlotEngine {
             log::error!("event loop closed; cannot request a redraw");
         }
     }
+}
+
+#[wasm_bindgen]
+#[derive(Clone)]
+pub struct FunctionDescriptor {
+    pub id: u8,
+    #[wasm_bindgen(readonly, getter_with_clone)]
+    pub function: String,
 }
