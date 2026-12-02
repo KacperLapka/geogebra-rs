@@ -1,7 +1,22 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import initPlot, { PlotEngine, Mathematician } from '#lib/pkg_plot/plot_engine.js';
+	import initPlot, { Mathematician, PlotEngine } from '#lib/pkg_plot/plot_engine.js';
 	import plotWasmUrl from '#lib/pkg_plot/plot_engine_bg.wasm?url';
+	import {
+		buildShareUrl,
+		isWorkspaceSlug,
+		loadWorkspace,
+		saveWorkspace,
+		WORKSPACE_QUERY_PARAM
+	} from '#lib/workspace/api.js';
+	import { WorkspaceController, type CurveRecord } from '#lib/workspace/controller.js';
+	import {
+		DEFAULT_VIEW,
+		parseHexColor,
+		toHexColor,
+		type Workspace,
+		type WorkspaceView
+	} from '#lib/workspace/state.js';
 
 	type WynikObliczen = {
 		wzorZrodlowy: string;
@@ -24,6 +39,11 @@
 	const KOLOR_DF = '#10b981';
 	const KOLOR_D2F = '#8b5cf6';
 
+	let canvasEl: HTMLCanvasElement;
+	let plotEngine: PlotEngine | null = null;
+	let kontroler: WorkspaceController | null = null;
+
+	let wasmGotowy = $state(false);
 	let funkcja = $state('x^2');
 	let pokazFunkcje = $state(true);
 	let pokazPochodna = $state(true);
@@ -39,27 +59,27 @@
 	// Analiza punktu `x` po prawej stronie
 	let punktX = $state(1);
 
-	// Zahardkodowane pole Share zgodne z makietą
-	const SHARE_PLACEHOLDER = '/w/---------';
-	let skopiowanoShare = $state(false);
-
 	let trybPrezentacji = $state(false);
 	let blad = $state<string | null>(null);
 	let ostrzezenieWykresu = $state<string | null>(null);
 	let wynik = $state<WynikObliczen | null>(null);
 	let ladowanie = $state(false);
-	let wasmGotowy = $state(false);
 
-	let canvasEl: HTMLCanvasElement;
+	// Przestrzeń robocza: krzywe na wykresie i ich wspólny zakres
+	let krzywe = $state<CurveRecord[]>([]);
+	let widok = $state<WorkspaceView>({ ...DEFAULT_VIEW });
+	let komunikat = $state<string | null>(null);
+	let wczytywanie = $state(false);
+	let dzielenieSie = $state(false);
+	let linkDoUdostepnienia = $state<string | null>(null);
+
+	// stan do obsługi przesuwania (pan) i zoomu na canvasie
 	let isDragging = $state(false);
 	let lastX = 0;
 	let lastY = 0;
 
 	const PAN_SPEED_X = 6.0;
 	const PAN_SPEED_Y = 0.6;
-
-	let plotEngine: PlotEngine | null = null;
-	let activeMathInstances: Mathematician[] = [];
 
 	// Wykrywa samodzielną zmienną `a` (nie część słowa np. `tan` czy `abs`)
 	let maParametrA = $derived(/\ba\b/.test(funkcja));
@@ -70,16 +90,6 @@
 			? String(wartoscA)
 			: `(${wartoscA.toFixed(2)})`;
 		return wzor.replace(/\ba\b/g, sformatowaneA).trim();
-	}
-
-	function hexToRgb255(hex: string, fallback: [number, number, number]): [number, number, number] {
-		const clean = hex.replace('#', '').trim();
-		if (clean.length !== 6) return fallback;
-		const r = Number.parseInt(clean.slice(0, 2), 16);
-		const g = Number.parseInt(clean.slice(2, 4), 16);
-		const b = Number.parseInt(clean.slice(4, 6), 16);
-		if ([r, g, b].some((v) => Number.isNaN(v))) return fallback;
-		return [r, g, b];
 	}
 
 	function formatujLiczbe(wartosc: number, precyzja = 3): string {
@@ -96,6 +106,10 @@
 			return sformatowane.join(', ');
 		}
 		return `${sformatowane.slice(0, maxElementow).join(', ')} (+${sformatowane.length - maxElementow})`;
+	}
+
+	function opisBledu(error: unknown): string {
+		return error instanceof Error ? error.message : String(error);
 	}
 
 	// Bezpieczna ewaluacja prostego wyrażenia w punkcie x pod podgląd w "Point analysis"
@@ -122,84 +136,8 @@
 		}
 	}
 
-	let wartoscWPunkcie = $derived(
-		wynik ? ocenWyrazenieWX(wynik.wzorPodstawiony, punktX) : null
-	);
-	let nachylenieWPunkcie = $derived(
-		wynik ? ocenWyrazenieWX(wynik.pochodna, punktX) : null
-	);
-
-	function wyczyscInstancjeMath() {
-		for (const inst of activeMathInstances) {
-			try {
-				inst.free();
-			} catch {
-				// ignorujemy błędy zwalniania
-			}
-		}
-		activeMathInstances = [];
-	}
-
-	function wyczyscWykres() {
-		if (!plotEngine) return;
-		for (const item of plotEngine.listFunctions()) {
-			plotEngine.removeFromGraph(item.id);
-		}
-		wyczyscInstancjeMath();
-	}
-
-	function zbudujMath(wzor: string): Mathematician {
-		const m = new Mathematician(wzor);
-		m.start = -10;
-		m.end = 10;
-		m.calc_derivatives();
-		m.to_points();
-		activeMathInstances.push(m);
-		return m;
-	}
-
-	function zsynchronizujWykres(
-		wzorFunkcji: string,
-		wzorPochodnej: string | null,
-		wzorDrugiejPochodnej: string | null
-	) {
-		if (!plotEngine || !wasmGotowy) return;
-		ostrzezenieWykresu = null;
-		wyczyscWykres();
-
-		const bledyKrzywych: string[] = [];
-
-		if (pokazFunkcje) {
-			try {
-				const mathFn = zbudujMath(wzorFunkcji);
-				plotEngine.addToGraph(mathFn, hexToRgb255(kolorFunkcji, [79, 70, 229]));
-			} catch {
-				bledyKrzywych.push('f(x)');
-			}
-		}
-
-		if (pokazPochodna && wzorPochodnej && wzorPochodnej.trim() !== '') {
-			try {
-				const mathDeriv = zbudujMath(wzorPochodnej);
-				plotEngine.addToGraph(mathDeriv, hexToRgb255(kolorPochodnej, [16, 185, 129]));
-			} catch {
-				bledyKrzywych.push("f'(x)");
-			}
-		}
-
-		if (pokazDrugaPochodna && wzorDrugiejPochodnej && wzorDrugiejPochodnej.trim() !== '') {
-			try {
-				const mathSecond = zbudujMath(wzorDrugiejPochodnej);
-				plotEngine.addToGraph(mathSecond, hexToRgb255(kolorDrugiejPochodnej, [139, 92, 246]));
-			} catch {
-				bledyKrzywych.push("f''(x)");
-			}
-		}
-
-		if (bledyKrzywych.length) {
-			ostrzezenieWykresu = `Nie udało się narysować części krzywych (${bledyKrzywych.join(', ')}) dla tego wzoru.`;
-		}
-	}
+	let wartoscWPunkcie = $derived(wynik ? ocenWyrazenieWX(wynik.wzorPodstawiony, punktX) : null);
+	let nachylenieWPunkcie = $derived(wynik ? ocenWyrazenieWX(wynik.pochodna, punktX) : null);
 
 	onMount(() => {
 		let removeWheelListener: (() => void) | undefined;
@@ -208,24 +146,32 @@
 			try {
 				await initPlot(plotWasmUrl);
 				plotEngine = new PlotEngine('canvas');
+				kontroler = new WorkspaceController(plotEngine, (wzor) => new Mathematician(wzor));
+				odswiezStan();
 				wasmGotowy = true;
+				await wczytajLink();
 			} catch (e) {
 				console.error('Błąd ładowania modułów WASM:', e);
-				blad = 'Nie udało się zainicjalizować silnika WASM.';
+				blad = 'Nie udało się uruchomić silnika wykresu.';
 			}
 		}
 
 		initWasm();
 
+		// Nasłuch na wheel z { passive: false }, żeby e.preventDefault() blokowało przewijanie strony
 		const handleWheel = (e: WheelEvent) => {
 			e.preventDefault();
-			if (!wasmGotowy || !plotEngine) return;
+			const sterownik = kontroler;
+			if (!sterownik) return;
 
+			// kółko w górę (deltaY < 0) = przybliżenie, w dół = oddalenie
 			const factor = e.deltaY < 0 ? 0.9 : 1.1;
 			try {
-				plotEngine.zoom(factor);
+				sterownik.zoom(factor);
+				odswiezStan();
 			} catch (err) {
 				console.error('Błąd zoom:', err);
+				blad = opisBledu(err);
 			}
 		};
 
@@ -238,7 +184,8 @@
 	});
 
 	onDestroy(() => {
-		wyczyscWykres();
+		kontroler?.clear();
+		kontroler = null;
 		if (plotEngine) {
 			try {
 				plotEngine.free();
@@ -249,52 +196,100 @@
 		}
 	});
 
-	function handlePointerDown(e: PointerEvent) {
-		if (!wasmGotowy || !plotEngine) return;
-		isDragging = true;
-		lastX = e.clientX;
-		lastY = e.clientY;
-		canvasEl.setPointerCapture(e.pointerId);
+	function odswiezStan() {
+		if (!kontroler) return;
+		krzywe = [...kontroler.curves];
+		widok = { ...kontroler.view };
 	}
 
-	function handlePointerMove(e: PointerEvent) {
-		if (!isDragging || !wasmGotowy || !plotEngine) return;
+	/**
+	 * Rysuje warstwy f(x), f'(x) i f''(x) jako krzywe przestrzeni roboczej.
+	 *
+	 * Wykres należy do `WorkspaceController`, więc warstwy są zwykłymi krzywymi:
+	 * to, co widać na płótnie, jest tym, co zapisze Share.
+	 */
+	function zsynchronizujWykres(
+		wzorFunkcji: string,
+		wzorPochodnej: string | null,
+		wzorDrugiejPochodnej: string | null
+	) {
+		const sterownik = kontroler;
+		if (!sterownik) return;
 
-		const rect = canvasEl.getBoundingClientRect();
-		const dx = -((e.clientX - lastX) / rect.width) * PAN_SPEED_X;
-		const dy = -((e.clientY - lastY) / rect.height) * PAN_SPEED_Y;
+		ostrzezenieWykresu = null;
+		sterownik.clear();
 
-		lastX = e.clientX;
-		lastY = e.clientY;
+		const bledyKrzywych: string[] = [];
+		const dodaj = (
+			wzor: string,
+			kolor: string,
+			zapas: [number, number, number],
+			etykieta: string
+		) => {
+			try {
+				sterownik.addCurve(wzor, parseHexColor(kolor) ?? zapas);
+			} catch {
+				bledyKrzywych.push(etykieta);
+			}
+		};
 
-		try {
-			plotEngine.addOffset(dx, dy);
-		} catch (err) {
-			console.error('Błąd addOffset:', err);
+		if (pokazFunkcje) {
+			dodaj(wzorFunkcji, kolorFunkcji, [79, 70, 229], 'f(x)');
+		}
+
+		if (pokazPochodna && wzorPochodnej && wzorPochodnej.trim() !== '') {
+			dodaj(wzorPochodnej, kolorPochodnej, [16, 185, 129], "f'(x)");
+		}
+
+		if (pokazDrugaPochodna && wzorDrugiejPochodnej && wzorDrugiejPochodnej.trim() !== '') {
+			dodaj(wzorDrugiejPochodnej, kolorDrugiejPochodnej, [139, 92, 246], "f''(x)");
+		}
+
+		odswiezStan();
+
+		if (bledyKrzywych.length) {
+			ostrzezenieWykresu = `Nie udało się narysować części krzywych (${bledyKrzywych.join(', ')}) dla tego wzoru.`;
 		}
 	}
 
-	function handlePointerUp(e: PointerEvent) {
-		if (!isDragging) return;
-		isDragging = false;
-		if (canvasEl.hasPointerCapture(e.pointerId)) {
-			canvasEl.releasePointerCapture(e.pointerId);
-		}
+	/** Zastępuje wykres zawartością `przestrzen`. */
+	function wczytajPrzestrzen(przestrzen: Workspace) {
+		const sterownik = kontroler;
+		if (!sterownik) return;
+		sterownik.loadWorkspace(przestrzen);
+		odswiezStan();
+	}
+
+	/** Ustawia wspólny zakres wykresu, zachowując krzywe na nim. */
+	function ustawWidok(view: WorkspaceView) {
+		const sterownik = kontroler;
+		if (!sterownik) return;
+		wczytajPrzestrzen({ ...sterownik.getWorkspace(), view: { ...view } });
 	}
 
 	function wykonajObliczeniaDlaWzorow(wzorZrodlowy: string, wzorPodstawiony: string) {
 		const podgladMath = new Mathematician(wzorPodstawiony);
-		podgladMath.start = -10;
-		podgladMath.end = 10;
-		podgladMath.calc_derivatives();
-		podgladMath.to_points();
+		let pochodna: string;
+		let drugaPochodna: string;
+		let miejscaZerowe: number[];
+		let punktyKrytyczne: number[];
+		let punktyPrzegiecia: number[];
 
-		const pochodna = podgladMath.derivative;
-		const drugaPochodna = podgladMath.second_derivative;
-		const miejscaZerowe = Array.from(podgladMath.roots);
-		const punktyKrytyczne = Array.from(podgladMath.criticals);
-		const punktyPrzegiecia = Array.from(podgladMath.inflections);
-		podgladMath.free();
+		try {
+			podgladMath.start = -10;
+			podgladMath.end = 10;
+			podgladMath.calc_derivatives();
+			podgladMath.to_points();
+
+			pochodna = podgladMath.derivative;
+			drugaPochodna = podgladMath.second_derivative;
+			miejscaZerowe = Array.from(podgladMath.roots);
+			punktyKrytyczne = Array.from(podgladMath.criticals);
+			punktyPrzegiecia = Array.from(podgladMath.inflections);
+		} finally {
+			// Instancja podglądowa nie trafia na wykres, więc zwalniamy ją tutaj.
+			podgladMath.free();
+		}
 
 		wynik = {
 			wzorZrodlowy,
@@ -316,8 +311,10 @@
 
 		blad = null;
 		ostrzezenieWykresu = null;
+		komunikat = null;
+		linkDoUdostepnienia = null;
 
-		if (!wasmGotowy || !plotEngine) {
+		if (!wasmGotowy || !kontroler) {
 			blad = 'Silnik jeszcze się ładuje — spróbuj za chwilę.';
 			return;
 		}
@@ -325,6 +322,8 @@
 		ladowanie = true;
 		try {
 			const podstawiony = podstawParametrA(czystaFunkcja, parametrA);
+			// Analiza liczy w zakresie -10..10, więc wykres wraca do widoku domyślnego.
+			ustawWidok(DEFAULT_VIEW);
 			wykonajObliczeniaDlaWzorow(czystaFunkcja, podstawiony);
 		} catch (error) {
 			console.error(error);
@@ -340,20 +339,32 @@
 	function handleParametrAChange(e: Event) {
 		const target = e.currentTarget as HTMLInputElement;
 		parametrA = Number(target.value);
-		if (!wasmGotowy || !plotEngine || !funkcja.trim()) return;
+		if (!wasmGotowy || !kontroler || !funkcja.trim()) return;
 
 		blad = null;
 		try {
 			const podstawiony = podstawParametrA(funkcja.trim(), parametrA);
-			wykonajObliczeniaDlaWzorow(funkcja.trim(), podstawiony);
+			przeliczFunkcje(funkcja.trim(), podstawiony);
 		} catch (error) {
 			console.error(error);
+			blad = `Nie udało się przeliczyć parametru: ${opisBledu(error)}`;
 		}
 	}
 
+	function przeliczFunkcje(wzorZrodlowy: string, wzorPodstawiony: string) {
+		ustawWidok(DEFAULT_VIEW);
+		wykonajObliczeniaDlaWzorow(wzorZrodlowy, wzorPodstawiony);
+	}
+
 	function odswiezWarstwy() {
-		if (wynik) {
+		if (!wynik) return;
+
+		komunikat = null;
+		linkDoUdostepnienia = null;
+		try {
 			zsynchronizujWykres(wynik.wzorPodstawiony, wynik.pochodna, wynik.drugaPochodna);
+		} catch (error) {
+			blad = `Nie udało się przerysować wykresu: ${opisBledu(error)}`;
 		}
 	}
 
@@ -365,28 +376,141 @@
 	}
 
 	function zoomPrzyciskiem(factor: number) {
-		if (!wasmGotowy || !plotEngine) return;
+		const sterownik = kontroler;
+		if (!sterownik) return;
+
 		try {
-			plotEngine.zoom(factor);
+			sterownik.zoom(factor);
+			odswiezStan();
 		} catch (err) {
 			console.error('Błąd zoom:', err);
+			blad = opisBledu(err);
 		}
 	}
 
 	function resetWidoku() {
-		if (!wasmGotowy || !plotEngine) return;
 		punktX = 1;
 		parametrA = 1;
-		if (wynik) {
-			zsynchronizujWykres(wynik.wzorPodstawiony, wynik.pochodna, wynik.drugaPochodna);
+		blad = null;
+
+		try {
+			ustawWidok(DEFAULT_VIEW);
+		} catch (error) {
+			blad = `Nie udało się zresetować widoku: ${opisBledu(error)}`;
 		}
 	}
 
-	function kliknijShare() {
-		skopiowanoShare = true;
-		setTimeout(() => {
-			skopiowanoShare = false;
-		}, 1200);
+	function usunKrzywa(id: number) {
+		const sterownik = kontroler;
+		if (!sterownik) return;
+
+		blad = null;
+		komunikat = null;
+		linkDoUdostepnienia = null;
+
+		try {
+			if (sterownik.removeCurve(id)) {
+				odswiezStan();
+				komunikat = 'Usunięto krzywą z wykresu.';
+			}
+		} catch (error) {
+			blad = `Nie udało się usunąć funkcji: ${opisBledu(error)}`;
+		}
+	}
+
+	async function udostepnij() {
+		const sterownik = kontroler;
+		blad = null;
+		komunikat = null;
+		linkDoUdostepnienia = null;
+		if (!sterownik) return;
+
+		if (sterownik.curves.length === 0) {
+			blad = 'Najpierw narysuj funkcję na wykresie, żeby ją udostępnić.';
+			return;
+		}
+
+		dzielenieSie = true;
+		try {
+			const slug = await saveWorkspace(sterownik.getWorkspace());
+			linkDoUdostepnienia = buildShareUrl(window.location.href, slug);
+			komunikat = 'Zapisano przestrzeń roboczą. Link odtworzy ten sam wykres.';
+		} catch (error) {
+			blad = opisBledu(error);
+		} finally {
+			dzielenieSie = false;
+		}
+	}
+
+	async function skopiujLink() {
+		if (!linkDoUdostepnienia) return;
+
+		try {
+			await navigator.clipboard.writeText(linkDoUdostepnienia);
+			blad = null;
+			komunikat = 'Link skopiowany do schowka.';
+		} catch {
+			blad = 'Nie udało się skopiować linku. Zaznacz go i skopiuj ręcznie.';
+		}
+	}
+
+	async function wczytajLink() {
+		const url = new URL(window.location.href);
+		const slug = url.searchParams.get(WORKSPACE_QUERY_PARAM);
+		if (!slug || !kontroler) return;
+
+		if (!isWorkspaceSlug(slug)) {
+			blad = 'Link do przestrzeni roboczej jest nieprawidłowy.';
+			return;
+		}
+
+		wczytywanie = true;
+		try {
+			const przestrzen = await loadWorkspace(slug);
+			wczytajPrzestrzen(przestrzen);
+			// Wczytana przestrzeń nie jest wynikiem analizy jednego wzoru.
+			wynik = null;
+			komunikat = `Wczytano przestrzeń roboczą ${slug}.`;
+		} catch (error) {
+			blad = opisBledu(error);
+		} finally {
+			wczytywanie = false;
+		}
+	}
+
+	function handlePointerDown(e: PointerEvent) {
+		if (!kontroler) return;
+		isDragging = true;
+		lastX = e.clientX;
+		lastY = e.clientY;
+		canvasEl.setPointerCapture(e.pointerId);
+	}
+
+	function handlePointerMove(e: PointerEvent) {
+		const sterownik = kontroler;
+		if (!isDragging || !sterownik) return;
+
+		const rect = canvasEl.getBoundingClientRect();
+		const dx = -((e.clientX - lastX) / rect.width) * PAN_SPEED_X;
+		const dy = -((e.clientY - lastY) / rect.height) * PAN_SPEED_Y;
+
+		lastX = e.clientX;
+		lastY = e.clientY;
+
+		try {
+			sterownik.pan(dx, dy);
+			odswiezStan();
+		} catch (err) {
+			console.error('Błąd przesuwania:', err);
+		}
+	}
+
+	function handlePointerUp(e: PointerEvent) {
+		if (!isDragging) return;
+		isDragging = false;
+		if (canvasEl.hasPointerCapture(e.pointerId)) {
+			canvasEl.releasePointerCapture(e.pointerId);
+		}
 	}
 </script>
 
@@ -408,7 +532,9 @@
 					<span class="kropka-status" class:aktywny={wasmGotowy}></span>
 					{wasmGotowy ? 'Silnik WASM gotowy' : 'Ładowanie modułu WASM...'}
 				</span>
-				<span class="podpowiedz">Użyj <code>x</code> jako zmiennej (opcjonalnie parametru <code>a</code>)</span>
+				<span class="podpowiedz"
+					>Użyj <code>x</code> jako zmiennej (opcjonalnie parametru <code>a</code>)</span
+				>
 			</div>
 
 			<form class="formularz-funkcji" onsubmit={wyslijDoObliczenia}>
@@ -460,7 +586,7 @@
 			<div class="pasek-przykladow">
 				<span class="etykieta-mala">WYBIERZ PRZYKŁAD</span>
 				<div class="przyciski-przykladow">
-					{#each PRZYKLADY as p}
+					{#each PRZYKLADY as p (p.wzor)}
 						<button
 							type="button"
 							class="chip"
@@ -477,7 +603,12 @@
 		<div class="pasek-warstw">
 			<label class="warstwa-chip">
 				<input type="checkbox" bind:checked={pokazFunkcje} onchange={odswiezWarstwy} />
-				<input type="color" bind:value={kolorFunkcji} oninput={odswiezWarstwy} aria-label="Kolor f(x)" />
+				<input
+					type="color"
+					bind:value={kolorFunkcji}
+					oninput={odswiezWarstwy}
+					aria-label="Kolor f(x)"
+				/>
 				<span>f(x)</span>
 			</label>
 
@@ -511,6 +642,14 @@
 		{#if ostrzezenieWykresu}
 			<p class="komunikat ostrzezenie">{ostrzezenieWykresu}</p>
 		{/if}
+
+		{#if komunikat}
+			<p class="komunikat info">{komunikat}</p>
+		{/if}
+
+		{#if wczytywanie}
+			<p class="komunikat info">Wczytywanie przestrzeni roboczej...</p>
+		{/if}
 	{:else}
 		<div class="pasek-prezentacji">
 			<span class="wzor-prezentacji">
@@ -526,7 +665,8 @@
 		<section class="karta kolumna-wykresu">
 			<div class="naglowek-wykresu">
 				<span class="zakres-info">
-					Zakres obliczeń: <strong>-10</strong> do <strong>10</strong>
+					Zakres: <strong>{formatujLiczbe(widok.start, 2)}</strong> do
+					<strong>{formatujLiczbe(widok.end, 2)}</strong>
 					{#if wynik}
 						· <code>{wynik.wzorPodstawiony}</code>
 					{/if}
@@ -549,9 +689,7 @@
 					>
 						−
 					</button>
-					<button type="button" class="secondary mala-btn" onclick={resetWidoku}>
-						Reset
-					</button>
+					<button type="button" class="secondary mala-btn" onclick={resetWidoku}> Reset </button>
 				</div>
 			</div>
 
@@ -597,14 +735,7 @@
 
 					<div class="suwak-x-wiersz">
 						<label for="suwak-x">x</label>
-						<input
-							id="suwak-x"
-							type="range"
-							min="-10"
-							max="10"
-							step="0.1"
-							bind:value={punktX}
-						/>
+						<input id="suwak-x" type="range" min="-10" max="10" step="0.1" bind:value={punktX} />
 						<span class="badge-wartosc">{formatujLiczbe(punktX, 2)}</span>
 					</div>
 
@@ -632,22 +763,70 @@
 					</dl>
 				</section>
 
-				<section class="karta share-karta">
+				<section class="karta">
 					<div class="karta-naglowek">
-						<span class="karta-tytul">Share</span>
+						<span class="karta-tytul">FUNKCJE NA WYKRESIE</span>
+						<span class="badge-wartosc">{krzywe.length}</span>
 					</div>
 
-					<div class="share-wiersz">
-						<input
-							type="text"
-							readonly
-							value={SHARE_PLACEHOLDER}
-							aria-label="Share"
-						/>
-						<button type="button" class="secondary mala-btn" onclick={kliknijShare}>
-							{skopiowanoShare ? 'Copied' : 'Copy'}
-						</button>
+					{#if krzywe.length === 0}
+						<p class="pusto">Brak krzywych. Analizuj wzór, aby narysować go na wykresie.</p>
+					{:else}
+						<ul class="lista-krzywych">
+							{#each krzywe as krzywa (krzywa.id)}
+								<li>
+									<span class="probka" style:background={toHexColor(krzywa.color)}></span>
+									<span class="wzor">{krzywa.expression}</span>
+									<span class="pochodne">
+										f'(x) = {krzywa.derivative}; f''(x) = {krzywa.secondDerivative}
+									</span>
+									<button
+										type="button"
+										class="secondary mala-btn usun"
+										onclick={() => usunKrzywa(krzywa.id)}
+									>
+										Usuń
+									</button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</section>
+
+				<section class="karta share-karta">
+					<div class="karta-naglowek">
+						<span class="karta-tytul">SHARE</span>
 					</div>
+
+					<button
+						type="button"
+						class="secondary mala-btn"
+						onclick={udostepnij}
+						disabled={!wasmGotowy || dzielenieSie}
+					>
+						{dzielenieSie ? 'Zapisywanie...' : 'Zapisz i utwórz link'}
+					</button>
+
+					{#if linkDoUdostepnienia}
+						<div class="share-wiersz">
+							<input
+								type="text"
+								readonly
+								value={linkDoUdostepnienia}
+								aria-label="Link do przestrzeni roboczej"
+							/>
+							<button type="button" class="secondary mala-btn" onclick={skopiujLink}>
+								Kopiuj
+							</button>
+						</div>
+						<p class="link-podpowiedz">
+							Otwarcie tego linku odtworzy zapisane krzywe i zakres wykresu.
+						</p>
+					{:else}
+						<p class="link-podpowiedz">
+							Zapisuje krzywe z wykresu i zwraca link, który je odtworzy.
+						</p>
+					{/if}
 				</section>
 			</aside>
 		{/if}
@@ -659,7 +838,12 @@
 		margin: 0;
 		background: #f8fafc;
 		color: #0f172a;
-		font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+		font-family:
+			system-ui,
+			-apple-system,
+			BlinkMacSystemFont,
+			'Segoe UI',
+			sans-serif;
 	}
 
 	main {
@@ -798,7 +982,9 @@
 		font-size: 0.9rem;
 		font-weight: 600;
 		cursor: pointer;
-		transition: background 0.15s ease, border-color 0.15s ease;
+		transition:
+			background 0.15s ease,
+			border-color 0.15s ease;
 	}
 
 	button.primary {
@@ -1087,10 +1273,62 @@
 		word-break: break-word;
 	}
 
+	.lista-krzywych {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.lista-krzywych li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		background: #f8fafc;
+		border: 1px solid #e2e8f0;
+		border-radius: 8px;
+		padding: 8px 10px;
+	}
+
+	.probka {
+		width: 14px;
+		height: 14px;
+		border-radius: 999px;
+		border: 1px solid #cbd5e1;
+		flex: 0 0 auto;
+	}
+
+	.lista-krzywych .wzor {
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+
+	.lista-krzywych .pochodne {
+		color: #64748b;
+		font-size: 0.72rem;
+		overflow-wrap: anywhere;
+		flex: 1 1 auto;
+	}
+
+	.usun {
+		flex: 0 0 auto;
+		color: #b91c1c;
+	}
+
+	.pusto {
+		margin: 0;
+		color: #64748b;
+		font-size: 0.85rem;
+	}
+
 	.share-wiersz {
 		display: flex;
 		gap: 8px;
 		align-items: center;
+		margin-top: 10px;
 	}
 
 	.share-wiersz input[type='text'] {
@@ -1103,6 +1341,12 @@
 		background: #f8fafc;
 		border: 1px solid #cbd5e1;
 		border-radius: 7px;
+	}
+
+	.link-podpowiedz {
+		margin: 10px 0 0;
+		color: #64748b;
+		font-size: 0.78rem;
 	}
 
 	.komunikat {
@@ -1122,6 +1366,12 @@
 		background: #fffbeb;
 		color: #92400e;
 		border: 1px solid #fde68a;
+	}
+
+	.info {
+		background: #ecfdf5;
+		color: #065f46;
+		border: 1px solid #a7f3d0;
 	}
 
 	@media (max-width: 900px) {

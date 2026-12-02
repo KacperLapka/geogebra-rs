@@ -16,5 +16,18 @@ export default defineConfig({
 			// See https://svelte.dev/docs/kit/adapters for more information about adapters.
 			adapter: adapter()
 		})
-	]
+	],
+
+	// The Axum API has no CORS layer, so the workspace client calls /api on this
+	// origin and the dev/preview servers forward those requests to the API.
+	server: {
+		proxy: {
+			'/api': 'http://127.0.0.1:3000'
+		}
+	},
+	preview: {
+		proxy: {
+			'/api': 'http://127.0.0.1:3000'
+		}
+	}
 });
