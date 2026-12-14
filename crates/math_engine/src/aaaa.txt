@@ -1,0 +1,350 @@
+warning: profiles for the non root package will be ignored, specify profiles at the workspace root:
+package:   /home/axell/studia/semestr3/geogebra-rs/crates/plot_engine/Cargo.toml
+workspace: /home/axell/studia/semestr3/geogebra-rs/Cargo.toml
+warning: unused import: `formulac::Builder`
+ --> crates/math_engine/src/function.rs:2:5
+  |
+2 | use formulac::Builder;
+  |     ^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `num_complex::Complex`
+ --> crates/math_engine/src/function.rs:3:5
+  |
+3 | use num_complex::Complex;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+   Compiling math_engine v0.1.0 (/home/axell/studia/semestr3/geogebra-rs/crates/math_engine)
+warning: `math_engine` (lib) generated 2 warnings (run `cargo fix --lib -p math_engine` to apply 2 suggestions)
+warning: `math_engine` (lib test) generated 2 warnings (2 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.98s
+     Running unittests src/lib.rs (/home/axell/studia/semestr3/geogebra-rs/target/wasm32-unknown-unknown/debug/deps/math_engine-d9d7bce6887f78ba.wasm)
+running 1 test
+Stacktrace:
+    ptr1=0x39a778568161
+    ptr2=(nil)
+    ptr3=(nil)
+    ptr4=(nil)
+    ptr5=(nil)
+    ptr6=(nil)
+    failure_message_object=0x7ffea238cb60
+
+==== JS stack trace =========================================
+
+    0: ExitFrame [pc: 0x7726544fc1f9]
+    1: StubFrame [pc: 0x772654590254]
+Security context: 0x24d4a8585e81 <JSGlobalObject>
+    2: /* anonymous */ [0x90c47bf8a51] [/tmp/.tmpc2Mf6T/wasm-bindgen-test.js:762] [bytecode=0x134e3fa53609 offset=0](this=0x24d4a85842a1 <JSGlobalProxy>,0x39a778568161 <Other heap object (WASM_INTERNAL_FUNCTION_TYPE)>,0x0d64f9c81339 <null>,1245836)
+    3: handleError [0x3d5e76b74791] [/tmp/.tmpc2Mf6T/wasm-bindgen-test.js:1185] [bytecode=0x134e3fa534e1 offset=8](this=0x24d4a85842a1 <JSGlobalProxy>,0x090c47bf8a51 <JSFunction (sfi = 0x39a778565239)>,0x090c47bf8a29 <Arguments map = 0xbd8e42c4a49>)
+    4: __wbg_call_a410eb4b59ed5965 [0x90c47bc7c61] [/tmp/.tmpc2Mf6T/wasm-bindgen-test.js:761] [bytecode=0x39a7785652a1 offset=10](this=0x24d4a85842a1 <JSGlobalProxy>)
+    5: WasmToJsFrame [pc: 0x13c52f63642c]
+    6: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #5524 ('<js_sys[66cea6bea1e8f139]::Function<_>>::call1::__wbg_call_a410e'), pc=0x13c52f3154c8 (+0xc8), pos=1388503 (+17)
+    7: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #735 ('<js_sys[66cea6bea1e8f139]::Function>::call1'), pc=0x13c52f4b5401 (+0x181), pos=873547 (+178)
+    8: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #346 ('<wasm_bindgen_test[c8bb13e0ec8a0aaf]::__rt::Context>::run'), pc=0x13c52f538751 (+0x451), pos=653822 (+528)
+    9: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #435 ('<wasm_bindgen_test[c8bb13e0ec8a0aaf]::__rt::Context>::run::_::__'), pc=0x13c52f4d7136 (+0x2f6), pos=719818 (+407)
+   10: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #3328 ('wasm_bindgen[fb34abf39e33bdef]::__rt::maybe_catch_unwind::<<wasm'), pc=0x13c52f3bdb71 (+0x71), pos=1287989 (+49)
+   11: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #1869 ('wasmbindgentestcontext_run'), pc=0x13c52f3a4052 (+0x92), pos=1140176 (+88)
+   12: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #5854 ('wasmbindgentestcontext_run externref shim'), pc=0x13c52f25313d (+0x3d), pos=1396520 (+9)
+   13: JsToWasmFrame [pc: 0x7726544f44df]
+   14: run [0x3d5e76b76389] [/tmp/.tmpc2Mf6T/wasm-bindgen-test.js:525] [bytecode=0x134e3fa4e409 offset=102](this=0x090c47be3fd9 <WasmBindgenTestContext map = 0x3b20a0713179>,0x090c47bf75b9 <JSArray[1]>)
+   15: main [0xb1e1da42921] [/tmp/.tmpc2Mf6T/run.cjs:62] [bytecode=0x134e3fa4dc31 offset=79](this=0x24d4a85842a1 <JSGlobalProxy>,0x090c47bf73a1 <JSArray[1]>)
+   16: /* anonymous */ [0xb1e1da42959] [/tmp/.tmpc2Mf6T/run.cjs:83] [bytecode=0x1ced64354511 offset=261](this=0x0b1e1da429f1 <Object map = 0xbd8e42c1449>,0x0b1e1da429f1 <Object map = 0xbd8e42c1449>,0x0b1e1da428b1 <JSFunction require (sfi = 0x1ced64354cf1)>,0x0b1e1da42829 <Module map = 0xbd8e42fc081>,0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">,0x0b1e1da42a41 <String[15]: "/tmp/.tmpc2Mf6T">)
+   17: _compile [0x24c1764301e1] [node:internal/modules/cjs/loader:1356] [bytecode=0x1ced643526c9 offset=426](this=0x0b1e1da42829 <Module map = 0xbd8e42fc081>,0x0b1e1da42a81 <String[2992]: "...<truncated>>">,0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">)
+   18: .js [0x24c176430221] [node:internal/modules/cjs/loader:1414] [bytecode=0x1ced6434ecd9 offset=486](this=0x0b1e1da43659 <Object map = 0xbd8e42c5859>,0x0b1e1da42829 <Module map = 0xbd8e42fc081>,0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">)
+   19: load [0x24c176430161] [node:internal/modules/cjs/loader:1197] [bytecode=0x1ced6434e161 offset=144](this=0x0b1e1da42829 <Module map = 0xbd8e42fc081>,0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">)
+   20: _load [0x24c1764300e1] [node:internal/modules/cjs/loader:1013] [bytecode=0x1ced6434aea9 offset=469](this=0x0b1e1da427e9 <JSFunction Module (sfi = 0x24c176427f11)>,0x0b1e1da436a9 <String[23]: "/tmp/.tmpc2Mf6T/run.cjs">,0x0d64f9c81339 <null>,0x0d64f9c81729 <true>)
+   21: runMain(aka executeUserEntryPoint) [0xb1e1da436d1] [node:internal/modules/run_main:128] [bytecode=0x1ced64347fb9 offset=87](this=0x0b1e1da427e9 <JSFunction Module (sfi = 0x24c176427f11)>,0x0b1e1da436a9 <String[23]: "/tmp/.tmpc2Mf6T/run.cjs">)
+   22: /* anonymous */(aka /* anonymous */) [0xb1e1da437f9] [node:internal/main/run_main_module:28] [bytecode=0x24c17643d081 offset=112](this=0x0d64f9c815b9 <undefined>,0x20da0ed82d51 <process map = 0xbd8e42faf11>,0x20da0ed82d69 <JSFunction requireBuiltin (sfi = 0x24d4a85bf391)>,0x20da0ed82da9 <JSFunction internalBinding (sfi = 0x24d4a85bf521)>,0x1b6adffc1241 <Object map = 0xbd8e42cf789>)
+   23: InternalFrame [pc: 0x77265447e85c]
+   24: EntryFrame [pc: 0x77265447e583]
+
+==== Details ================================================
+
+[0]: ExitFrame [pc: 0x7726544fc1f9]
+[1]: StubFrame [pc: 0x772654590254]
+[2]: /* anonymous */ [0x90c47bf8a51] [/tmp/.tmpc2Mf6T/wasm-bindgen-test.js:762] [bytecode=0x134e3fa53609 offset=0](this=0x24d4a85842a1 <JSGlobalProxy>,0x39a778568161 <Other heap object (WASM_INTERNAL_FUNCTION_TYPE)>,0x0d64f9c81339 <null>,1245836) {
+  // expression stack (top to bottom)
+  [01] : 0x0d64f9c815b9 <undefined>
+  [00] : 0x0d64f9c815b9 <undefined>
+--------- s o u r c e   c o d e ---------
+function (arg0, arg1, arg2) {\x0a            const ret = arg0.call(arg1, arg2);\x0a            return ret;\x0a        }
+-----------------------------------------
+}
+
+[3]: handleError [0x3d5e76b74791] [/tmp/.tmpc2Mf6T/wasm-bindgen-test.js:1185] [bytecode=0x134e3fa534e1 offset=8](this=0x24d4a85842a1 <JSGlobalProxy>,0x090c47bf8a51 <JSFunction (sfi = 0x39a778565239)>,0x090c47bf8a29 <Arguments map = 0xbd8e42c4a49>) {
+  // expression stack (top to bottom)
+  [08] : 0x24d4a85842a1 <JSGlobalProxy>
+  [07] : 0x39a778568161 <Other heap object (WASM_INTERNAL_FUNCTION_TYPE)>
+  [06] : 0x0d64f9c81339 <null>
+  [05] : 1245836
+  [04] : 0x0d64f9c815b9 <undefined>
+  [03] : 0x0d64f9c815b9 <undefined>
+  [02] : 0x24d4a8584f79 <JSFunction apply (sfi = 0x3d70decc7b19)>
+  [01] : 0x3d5e76b73eb1 <FunctionContext[42]>
+  [00] : 0x0d64f9c815b9 <undefined>
+--------- s o u r c e   c o d e ---------
+function handleError(f, args) {\x0a    try {\x0a        return f.apply(this, args);\x0a    } catch (e) {\x0a        const idx = addToExternrefTable0(e);\x0a        wasm.__wbindgen_exn_store(idx);\x0a    }\x0a}
+-----------------------------------------
+}
+
+[4]: __wbg_call_a410eb4b59ed5965 [0x90c47bc7c61] [/tmp/.tmpc2Mf6T/wasm-bindgen-test.js:761] [bytecode=0x39a7785652a1 offset=10](this=0x24d4a85842a1 <JSGlobalProxy>) {
+  // expression stack (top to bottom)
+  [05] : 0x24d4a85842a1 <JSGlobalProxy>
+  [04] : 0x090c47bf8a51 <JSFunction (sfi = 0x39a778565239)>
+  [03] : 0x090c47bf8a29 <Arguments map = 0xbd8e42c4a49>
+  [02] : 0x090c47bf8a51 <JSFunction (sfi = 0x39a778565239)>
+  [01] : 0x3d5e76b74791 <JSFunction handleError (sfi = 0x1d11bb26cb29)>
+  [00] : 0x090c47bf8a29 <Arguments map = 0xbd8e42c4a49>
+--------- s o u r c e   c o d e ---------
+function __wbg_call_a410eb4b59ed5965() { return handleError(function (arg0, arg1, arg2) {\x0a            const ret = arg0.call(arg1, arg2);\x0a            return ret;\x0a        }, arguments); }
+-----------------------------------------
+}
+
+[5]: WasmToJsFrame [pc: 0x13c52f63642c]
+[6]: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #5524 ('<js_sys[66cea6bea1e8f139]::Function<_>>::call1::__wbg_call_a410e'), pc=0x13c52f3154c8 (+0xc8), pos=1388503 (+17)
+
+[7]: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #735 ('<js_sys[66cea6bea1e8f139]::Function>::call1'), pc=0x13c52f4b5401 (+0x181), pos=873547 (+178)
+
+[8]: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #346 ('<wasm_bindgen_test[c8bb13e0ec8a0aaf]::__rt::Context>::run'), pc=0x13c52f538751 (+0x451), pos=653822 (+528)
+
+[9]: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #435 ('<wasm_bindgen_test[c8bb13e0ec8a0aaf]::__rt::Context>::run::_::__'), pc=0x13c52f4d7136 (+0x2f6), pos=719818 (+407)
+
+[10]: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #3328 ('wasm_bindgen[fb34abf39e33bdef]::__rt::maybe_catch_unwind::<<wasm'), pc=0x13c52f3bdb71 (+0x71), pos=1287989 (+49)
+
+[11]: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #1869 ('wasmbindgentestcontext_run'), pc=0x13c52f3a4052 (+0x92), pos=1140176 (+88)
+
+[12]: Wasm [wasm://wasm/math_engine-d9d7bce6887f78ba.wasm-03715e2a], function #5854 ('wasmbindgentestcontext_run externref shim'), pc=0x13c52f25313d (+0x3d), pos=1396520 (+9)
+
+[13]: JsToWasmFrame [pc: 0x7726544f44df]
+[14]: run [0x3d5e76b76389] [/tmp/.tmpc2Mf6T/wasm-bindgen-test.js:525] [bytecode=0x134e3fa4e409 offset=102](this=0x090c47be3fd9 <WasmBindgenTestContext map = 0x3b20a0713179>,0x090c47bf75b9 <JSArray[1]>) {
+  // expression stack (top to bottom)
+  [11] : 0x090c47bccb79 <Object map = 0x3b20a070f2c1>
+  [10] : 1245832
+  [09] : 1245848
+  [08] : 1
+  [07] : 1
+  [06] : 1245848
+  [05] : 1245832
+  [04] : 0x090c47bccb79 <Object map = 0x3b20a070f2c1>
+  [03] : 0x39a77856bba9 <JSFunction js-to-wasm:iii:n (sfi = 0x39a77856bb71)>
+  [02] : 0x0d64f9c815b9 <undefined>
+  [01] : 1
+  [00] : 1245848
+--------- s o u r c e   c o d e ---------
+function run(tests) {\x0a        if (this.__wbg_ptr == 0) throw new Error('Attempt to use a moved value');\x0a        _assertNum(this.__wbg_ptr);\x0a        _assertArrayLike(tests);\x0a        const ptr0 = passArrayJsValueToWasm0(tests, wasm.__wbindgen_malloc);\x0a        const len0 = WASM_VECTOR_LEN;\x0a        const ret = wasm...
+
+-----------------------------------------
+}
+
+[15]: main [0xb1e1da42921] [/tmp/.tmpc2Mf6T/run.cjs:62] [bytecode=0x134e3fa4dc31 offset=79](this=0x24d4a85842a1 <JSGlobalProxy>,0x090c47bf73a1 <JSArray[1]>) {
+  // expression stack (top to bottom)
+  [15] : 0x090c47be3fd9 <WasmBindgenTestContext map = 0x3b20a0713179>
+  [14] : 0x090c47bf75b9 <JSArray[1]>
+  [13] : 0x0d64f9c815b9 <undefined>
+  [12] : 0x0d64f9c815b9 <undefined>
+  [11] : 0x090c47bf7569 <JSFunction (sfi = 0x134e3fa4db19)>
+  [10] : 0x0d64f9c815b9 <undefined>
+  [09] : 0x090c47bf75b9 <JSArray[1]>
+  [08] : 0x090c47be3fd9 <WasmBindgenTestContext map = 0x3b20a0713179>
+  [07] : 0x3d5e76b76389 <JSFunction run (sfi = 0x1d11bb26e0e9)>
+  [06] : 0x0b1e1da42999 <FunctionContext[9]>
+  [05] : 0x0d64f9c815b9 <undefined>
+  [04] : 0x0d64f9c815b9 <undefined>
+  [03] : 0x0d64f9c815b9 <undefined>
+  [02] : 0x0d64f9c815b9 <undefined>
+  [01] : 0x0d64f9c815b9 <undefined>
+  [00] : 0x090c47bf7511 <JSAsyncFunctionObject>
+--------- s o u r c e   c o d e ---------
+function main(tests) {\x0a            \x0a            // Forward runtime arguments.\x0a            cx.include_ignored(false);\x0a            cx.filtered_count(10);\x0a        \x0a\x0a            if (false) {\x0a                try {\x0a                    const benchmark_import = await fs.readFile('/home/axell/studia/semestr3/geogebra-rs/...
+
+-----------------------------------------
+}
+
+[16]: /* anonymous */ [0xb1e1da42959] [/tmp/.tmpc2Mf6T/run.cjs:83] [bytecode=0x1ced64354511 offset=261](this=0x0b1e1da429f1 <Object map = 0xbd8e42c1449>,0x0b1e1da429f1 <Object map = 0xbd8e42c1449>,0x0b1e1da428b1 <JSFunction require (sfi = 0x1ced64354cf1)>,0x0b1e1da42829 <Module map = 0xbd8e42fc081>,0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">,0x0b1e1da42a41 <String[15]: "/tmp/.tmpc2Mf6T">) {
+  // heap-allocated locals
+  var exit = 0x134e3fa42a21 <JSFunction exit (sfi = 0x8bbbd675679)>
+  var fs = 0x3d5e76b61f21 <Object map = 0x3b20a070bfd9>
+  var wasm = 0x3d5e76b66261 <Object map = 0x3b20a070f309>
+  var nocapture = 0x0d64f9c81729 <true>
+  var handlers = 0x090c47be3c21 <Object map = 0x3b20a07132e1>
+  var is_bench = 0x0d64f9c81789 <false>
+  var cx = 0x090c47be3fd9 <WasmBindgenTestContext map = 0x3b20a0713179>
+  // expression stack (top to bottom)
+  [09] : 0x24d4a85842a1 <JSGlobalProxy>
+  [08] : 0x090c47bf73a1 <JSArray[1]>
+  [07] : 0x0d64f9c815b9 <undefined>
+  [06] : 0x1ced64353f71 <String[83]: #__wbgt__math_engine::tests::zoom_rescales_range_on_linear_function_at_quarter_point>
+  [05] : 0x3d5e76b66261 <Object map = 0x3b20a070f309>
+  [04] : 0x24d4a858edd1 <JSFunction push (sfi = 0x3d70deccced9)>
+  [03] : 0x24d4a85842c1 <NativeContext[271]>
+  [02] : 0x090c47bf73a1 <JSArray[1]>
+  [01] : 0x0b1e1da42921 <JSFunction main (sfi = 0x1ced64354219)>
+  [00] : 0x090c47be3c59 <JSFunction wrap (sfi = 0x1ced64354269)>
+--------- s o u r c e   c o d e ---------
+function \x0a        const { exit } = require('node:process');\x0a        const fs = require('node:fs/promises');\x0a        const wasm = require('./wasm-bindgen-test.js');\x0a\x0a        const nocapture = true;\x0a        \x0aconst handlers = {};\x0aconst is_bench = false;\x0a\x0aconst wrap = method => {\x0a    const og = console[method];\x0a...
+
+-----------------------------------------
+}
+
+[17]: _compile [0x24c1764301e1] [node:internal/modules/cjs/loader:1356] [bytecode=0x1ced643526c9 offset=426](this=0x0b1e1da42829 <Module map = 0xbd8e42fc081>,0x0b1e1da42a81 <String[2992]: "...<truncated>>">,0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">) {
+  // expression stack (top to bottom)
+  [24] : 0x0b1e1da429f1 <Object map = 0xbd8e42c1449>
+  [23] : 0x0b1e1da429f1 <Object map = 0xbd8e42c1449>
+  [22] : 0x0b1e1da428b1 <JSFunction require (sfi = 0x1ced64354cf1)>
+  [21] : 0x0b1e1da42829 <Module map = 0xbd8e42fc081>
+  [20] : 0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">
+  [19] : 0x0b1e1da42a41 <String[15]: "/tmp/.tmpc2Mf6T">
+  [18] : 0x0d64f9c815b9 <undefined>
+  [17] : 0x0d64f9c815b9 <undefined>
+  [16] : 0x0d64f9c815b9 <undefined>
+  [15] : 0x0b1e1da42a61 <JSArray[5]>
+  [14] : 0x0b1e1da42a61 <JSArray[5]>
+  [13] : 0x0b1e1da429f1 <Object map = 0xbd8e42c1449>
+  [12] : 0x0b1e1da42959 <JSFunction (sfi = 0x1ced64354161)>
+  [11] : 0x24d4a8594949 <JSFunction apply (sfi = 0x3d70deccf239)>
+  [10] : 0x0b1e1da42829 <Module map = 0xbd8e42fc081>
+  [09] : 0x0b1e1da429f1 <Object map = 0xbd8e42c1449>
+  [08] : 0x0b1e1da429f1 <Object map = 0xbd8e42c1449>
+  [07] : 0x0d64f9c815b9 <undefined>
+  [06] : 0x0b1e1da428b1 <JSFunction require (sfi = 0x1ced64354cf1)>
+  [05] : 0x0b1e1da42a41 <String[15]: "/tmp/.tmpc2Mf6T">
+  [04] : 0x0d64f9c81339 <null>
+  [03] : 0x0b1e1da42959 <JSFunction (sfi = 0x1ced64354161)>
+  [02] : 0x0d64f9c815b9 <undefined>
+  [01] : 0x0d64f9c815b9 <undefined>
+  [00] : 0x0d64f9c815b9 <undefined>
+--------- s o u r c e   c o d e ---------
+function (content, filename) {\x0a  let moduleURL;\x0a  let redirects;\x0a  const manifest = policy()?.manifest;\x0a  if (manifest) {\x0a    moduleURL = pathToFileURL(filename);\x0a    redirects = manifest.getDependencyMapper(moduleURL);\x0a    manifest.assertIntegrity(moduleURL, content);\x0a  }\x0a\x0a  const compiledWrapper = wrapSafe...
+
+-----------------------------------------
+}
+
+[18]: .js [0x24c176430221] [node:internal/modules/cjs/loader:1414] [bytecode=0x1ced6434ecd9 offset=486](this=0x0b1e1da43659 <Object map = 0xbd8e42c5859>,0x0b1e1da42829 <Module map = 0xbd8e42fc081>,0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">) {
+  // expression stack (top to bottom)
+  [22] : 0x0b1e1da42829 <Module map = 0xbd8e42fc081>
+  [21] : 0x0b1e1da42a81 <String[2992]: "...<truncated>>">
+  [20] : 0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">
+  [19] : 0x0d64f9c815b9 <undefined>
+  [18] : 0x0d64f9c815b9 <undefined>
+  [17] : 0x08bbbd65db59 <String[4]: #utf8>
+  [16] : 0x23656f78a819 <String[3]: #.js>
+  [15] : 0x0b1e1da43641 <Object map = 0xbd8e42f71c1>
+  [14] : 0x24c1764301e1 <JSFunction Module._compile (sfi = 0x24c176428f69)>
+  [13] : 0x0d64f9c815b9 <undefined>
+  [12] : 0x0d64f9c815b9 <undefined>
+  [11] : 0x0d64f9c815b9 <undefined>
+  [10] : 0x0d64f9c815b9 <undefined>
+  [09] : 0x0d64f9c815b9 <undefined>
+  [08] : 0x0d64f9c815b9 <undefined>
+  [07] : 0x0d64f9c815b9 <undefined>
+  [06] : 0x0d64f9c815b9 <undefined>
+  [05] : 0x0d64f9c815b9 <undefined>
+  [04] : 0x0d64f9c815b9 <undefined>
+  [03] : 0x0d64f9c815b9 <undefined>
+  [02] : 0x0d64f9c815b9 <undefined>
+  [01] : 0x0b1e1da42a81 <String[2992]: "...<truncated>>">
+  [00] : 0x0d64f9c815b9 <undefined>
+--------- s o u r c e   c o d e ---------
+function (module, filename) {\x0a  // If already analyzed the source, then it will be cached.\x0a  const cached = cjsParseCache.get(module);\x0a  let content;\x0a  if (cached?.source) {\x0a    content = cached.source;\x0a    cached.source = undefined;\x0a  } else {\x0a    content = fs.readFileSync(filename, 'utf8');\x0a  }\x0a  if (Strin...
+
+-----------------------------------------
+}
+
+[19]: load [0x24c176430161] [node:internal/modules/cjs/loader:1197] [bytecode=0x1ced6434e161 offset=144](this=0x0b1e1da42829 <Module map = 0xbd8e42fc081>,0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">) {
+  // expression stack (top to bottom)
+  [10] : 0x0b1e1da43659 <Object map = 0xbd8e42c5859>
+  [09] : 0x0b1e1da42829 <Module map = 0xbd8e42fc081>
+  [08] : 0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">
+  [07] : 0x1ced6437f5b9 <Object map = 0xbd8e42ebe09>
+  [06] : 0x0b1e1da43671 <String[15]: "/tmp/.tmpc2Mf6T">
+  [05] : 0x1ced6434a9f9 <String[4]: #.mjs>
+  [04] : 0x0b1e1da43659 <Object map = 0xbd8e42c5859>
+  [03] : 0x24c176430221 <JSFunction Module._extensions..js (sfi = 0x24c176428ff9)>
+  [02] : 0x0d64f9c815b9 <undefined>
+  [01] : 0x0d64f9c815b9 <undefined>
+  [00] : 0x23656f78a819 <String[3]: #.js>
+--------- s o u r c e   c o d e ---------
+function (filename) {\x0a  debug('load %j for module %j', filename, this.id);\x0a\x0a  assert(!this.loaded);\x0a  this.filename = filename;\x0a  this.paths = Module._nodeModulePaths(path.dirname(filename));\x0a\x0a  const extension = findLongestRegisteredExtension(filename);\x0a  // allow .mjs to be overridden\x0a  if (StringPrototype...
+
+-----------------------------------------
+}
+
+[20]: _load [0x24c1764300e1] [node:internal/modules/cjs/loader:1013] [bytecode=0x1ced6434aea9 offset=469](this=0x0b1e1da427e9 <JSFunction Module (sfi = 0x24c176427f11)>,0x0b1e1da436a9 <String[23]: "/tmp/.tmpc2Mf6T/run.cjs">,0x0d64f9c81339 <null>,0x0d64f9c81729 <true>) {
+  // expression stack (top to bottom)
+  [21] : 0x0b1e1da42829 <Module map = 0xbd8e42fc081>
+  [20] : 0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">
+  [19] : 0x0d64f9c815b9 <undefined>
+  [18] : 0x0d64f9c815b9 <undefined>
+  [17] : 0x0d64f9c81729 <true>
+  [16] : 0x24c176430161 <JSFunction Module.load (sfi = 0x24c176428e59)>
+  [15] : 0x0b1e1da423f9 <FunctionContext[124]>
+  [14] : 0x24c1764301a1 <JSFunction Module.require (sfi = 0x24c176428ee1)>
+  [13] : 0x0b1e1da43691 <Object map = 0xbd8e42c5859>
+  [12] : 0x0d64f9c815b9 <undefined>
+  [11] : 0x0d64f9c815b9 <undefined>
+  [10] : 0x0d64f9c815b9 <undefined>
+  [09] : 0x0d64f9c815b9 <undefined>
+  [08] : 0x0d64f9c815b9 <undefined>
+  [07] : 0x0d64f9c815b9 <undefined>
+  [06] : 0x0d64f9c815b9 <undefined>
+  [05] : 0x0d64f9c815b9 <undefined>
+  [04] : 0x0d64f9c81729 <true>
+  [03] : 0x0b1e1da42829 <Module map = 0xbd8e42fc081>
+  [02] : 0x0d64f9c815b9 <undefined>
+  [01] : 0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">
+  [00] : 0x0d64f9c815b9 <undefined>
+--------- s o u r c e   c o d e ---------
+function (request, parent, isMain) {\x0a  let relResolveCacheIdentifier;\x0a  if (parent) {\x0a    debug('Module._load REQUEST %s parent: %s', request, parent.id);\x0a    // Fast path for (lazy loaded) modules in the same directory. The indirect\x0a    // caching is required to allow cache invalidation without changing the...
+
+-----------------------------------------
+}
+
+[21]: runMain(aka executeUserEntryPoint) [0xb1e1da436d1] [node:internal/modules/run_main:128] [bytecode=0x1ced64347fb9 offset=87](this=0x0b1e1da427e9 <JSFunction Module (sfi = 0x24c176427f11)>,0x0b1e1da436a9 <String[23]: "/tmp/.tmpc2Mf6T/run.cjs">) {
+  // expression stack (top to bottom)
+  [12] : 0x0b1e1da427e9 <JSFunction Module (sfi = 0x24c176427f11)>
+  [11] : 0x0b1e1da436a9 <String[23]: "/tmp/.tmpc2Mf6T/run.cjs">
+  [10] : 0x0d64f9c81339 <null>
+  [09] : 0x0d64f9c81729 <true>
+  [08] : 0x0d64f9c81729 <true>
+  [07] : 0x0d64f9c81339 <null>
+  [06] : 0x0b1e1da436a9 <String[23]: "/tmp/.tmpc2Mf6T/run.cjs">
+  [05] : 0x0b1e1da427e9 <JSFunction Module (sfi = 0x24c176427f11)>
+  [04] : 0x24c1764300e1 <JSFunction Module._load (sfi = 0x24c176428d41)>
+  [03] : 0x0b1e1da427e9 <JSFunction Module (sfi = 0x24c176427f11)>
+  [02] : 0x0d64f9c81789 <false>
+  [01] : 0x0b1e1da42a29 <String[23]: >"/tmp/.tmpc2Mf6T/run.cjs">
+  [00] : 0x0b1e1da436a9 <String[23]: "/tmp/.tmpc2Mf6T/run.cjs">
+--------- s o u r c e   c o d e ---------
+function executeUserEntryPoint(main = process.argv[1]) {\x0a  const resolvedMain = resolveMainPath(main);\x0a  const useESMLoader = shouldUseESMLoader(resolvedMain);\x0a  if (useESMLoader) {\x0a    runMainESM(resolvedMain || main);\x0a  } else {\x0a    // Module._load is the monkey-patchable CJS module loader.\x0a    const { Module } = require('inte...
+
+-----------------------------------------
+}
+
+[22]: /* anonymous */(aka /* anonymous */) [0xb1e1da437f9] [node:internal/main/run_main_module:28] [bytecode=0x24c17643d081 offset=112](this=0x0d64f9c815b9 <undefined>,0x20da0ed82d51 <process map = 0xbd8e42faf11>,0x20da0ed82d69 <JSFunction requireBuiltin (sfi = 0x24d4a85bf391)>,0x20da0ed82da9 <JSFunction internalBinding (sfi = 0x24d4a85bf521)>,0x1b6adffc1241 <Object map = 0xbd8e42cf789>) {
+  // expression stack (top to bottom)
+  [09] : 0x0b1e1da427e9 <JSFunction Module (sfi = 0x24c176427f11)>
+  [08] : 0x0b1e1da436a9 <String[23]: "/tmp/.tmpc2Mf6T/run.cjs">
+  [07] : 0x1b6adfffc769 <String[27]: #internal/modules/cjs/loader>
+  [06] : 0x0b1e1da427e9 <JSFunction Module (sfi = 0x24c176427f11)>
+  [05] : 0x0b1e1da436d1 <JSFunction executeUserEntryPoint (sfi = 0x24c176437c19)>
+  [04] : 0x0b1e1da436a9 <String[23]: "/tmp/.tmpc2Mf6T/run.cjs">
+  [03] : 0x1ced6437f649 <JSFunction getOptionValue (sfi = 0x23656f7b4e11)>
+  [02] : 0x0b1e1da43779 <JSFunction markBootstrapComplete (sfi = 0x24c176432d41)>
+  [01] : 0x0b1e1da437b9 <JSFunction prepareMainThreadExecution (sfi = 0x24c176432331)>
+  [00] : 0x20da0ed903b9 <JSBoundFunction (BoundTargetFunction 0x24d4a8584fe9)>
+--------- s o u r c e   c o d e ---------
+function 'use strict';\x0a\x0aconst { RegExpPrototypeExec } = primordials;\x0a\x0aconst {\x0a  prepareMainThreadExecution,\x0a  markBootstrapComplete,\x0a} = require('internal/process/pre_execution');\x0aconst { getOptionValue } = require('internal/options');\x0a\x0aconst mainEntry = prepareMainThreadExecution(true);\x0a\x0amarkBootstrapComple...
+
+-----------------------------------------
+}
+
+[23]: InternalFrame [pc: 0x77265447e85c]
+[24]: EntryFrame [pc: 0x77265447e583]
+=====================
+
+Error: Node failed with exit_code 1
+error: test failed, to rerun pass `--lib`
+
+Caused by:
+  process didn't exit successfully: `/home/axell/.cache/.wasm-pack/wasm-bindgen-c7a0018b000b84b3/wasm-bindgen-test-runner /home/axell/studia/semestr3/geogebra-rs/target/wasm32-unknown-unknown/debug/deps/math_engine-d9d7bce6887f78ba.wasm zoom_rescales_range_on_linear_function_at_quarter_point --nocapture` (exit status: 1)

@@ -12,3 +12,6 @@ formulac = "0.8"
 symb_anafis = "0.1.0"
 num-complex = "0.4"
 js-sys = "0.3"
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"
