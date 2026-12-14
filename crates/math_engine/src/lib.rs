@@ -3,6 +3,9 @@ use num_complex::Complex;
 use symb_anafis::diff;
 use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 
+
+mod function;
+
 #[wasm_bindgen]
 #[derive(Clone)]
 pub struct PointResult {
@@ -79,20 +82,19 @@ impl Mathematician {
 
         let points = compute_given_function(&self.function, start, end)
             .map_err(|err| JsValue::from_str(&err))?;
-        self.points_normalised_function = scale_points(&points, start, end, self.y_offset);
+        self.points_normalised_function = scale_points(&points, start, end, self.y_offset, 10.0, -10.0);
 
         let raw_der = compute_given_function(&self.derivative, start, end)
             .map_err(|err| JsValue::from_str(&err))?;
-        self.points_normalised_derivative = scale_points(&raw_der, start, end, self.y_offset);
+        self.points_normalised_derivative = scale_points(&raw_der, start, end, self.y_offset, 10.0, -10.0);
 
         let raw_sec = compute_given_function(&self.second_derivative, start, end)
             .map_err(|err| JsValue::from_str(&err))?;
         self.points_normalised_second_derivative =
-            scale_points(&raw_sec, start, end, self.y_offset);
+            scale_points(&raw_sec, start, end, self.y_offset, 10.0, -10.0);
 
-        // żeby frontend wiedział, jeśli liczenie własności lub stycznej się nie powiodło
-        self.calc_roots_critials_inflections()?;
-        self.tangent_to_function()?;
+		self.calc_roots_critials_inflections()?;
+		self.tangent_to_function()?;
 
         Ok(())
     }
@@ -175,7 +177,7 @@ impl Mathematician {
             current += step;
         }
 
-        self.tangent_function_points = scale_points(&raw_tangent_points, start, end, self.y_offset);
+        self.tangent_function_points = scale_points(&raw_tangent_points, start, end, self.y_offset, 10.0, -10.0);
 
         Ok(())
     }
@@ -200,7 +202,6 @@ impl Mathematician {
             let p1_c = &pts_c[i];
             let p1_i = &pts_i[i];
 
-            if p1_f.y.abs() < tolerance {
                 self.roots.push(p1_f.x);
             }
             if p1_c.y.abs() < tolerance {
@@ -291,8 +292,8 @@ pub fn compute_given_function(
 ) -> Result<Vec<(f64, f64)>, String> {
     let builder = Builder::new(expr_str, ["x"]);
     let func = builder
-    .compile()
-    .map_err(|err| format!("Failed to compile '{expr_str}': {err:?}"))?;
+		.compile()
+		.map_err(|err| format!("Failed to compile '{expr_str}' : {err:?}"))?;
 
     let mut current = start;
     let mut points = Vec::new();
@@ -312,12 +313,6 @@ pub fn compute_given_function(
         current += step;
     }
 
-    // while current <= end + 1e-9 {
-    //     let result = func([Complex::new(current, 0.0)]);
-    //     points.push((current, result.re));
-    //     current += step;
-    // }
-
     Ok(points)
 }
 
@@ -326,6 +321,8 @@ pub fn scale_points(
     start: f64,
     end: f64,
     y_offset: f64,
+	top: f64,
+	bot: f64,
 ) -> Vec<PointResult> {
     if points.is_empty() {
         return Vec::new();
@@ -334,27 +331,8 @@ pub fn scale_points(
     let scale_mult_x: f64 = 2.0 / (end - start);
     let scale_offset_x: f64 = -1.0 - (scale_mult_x * start);
 
-    // let mut min_y = points[0].1;
-    // let mut max_y = min_y;
-
-    // for &(_x, y) in points {
-    // if y < min_y {
-    // min_y = y;
-    // } else if y > max_y {
-    // max_y = y;
-    // }
-    // }
-    // let y_range = max_y - min_y;
-
-    // let (scale_mult_y, scale_offset_y) = if y_range.abs() < f64::EPSILON {
-    // (0.0, 0.0)
-    // } else {
-    // let mult = 2.0 / y_range;
-    // (mult, -1.0 - (mult * min_y))
-    // };
-
-    let min_y = -10.0;
-    let max_y = 10.0;
+    let min_y = bot;
+    let max_y = top;
     let y_range = max_y - min_y;
     let mult = 2.0 / y_range;
     let scale_offset_y = -1.0 - (mult * min_y);
@@ -362,13 +340,8 @@ pub fn scale_points(
     points
         .iter()
         .map(|&(x, y)| {
-            let scaled_x = (x * scale_mult_x) + scale_offset_x;
-            // let scaled_y = if y_range.abs() < f64::EPSILON {
-            // 0.0 + y_offset
-            // } else {
-            // (y * scale_mult_y) + scale_offset_y + y_offset
-            // };
-            let scaled_y = (y * mult) + scale_offset_y + y_offset;
+           let scaled_x = (x * scale_mult_x) + scale_offset_x;
+           let scaled_y = (y * mult) + scale_offset_y + y_offset;
 
             PointResult {
                 x: scaled_x,
@@ -396,7 +369,7 @@ pub fn evaluate_function(
 ) -> Result<js_sys::Array, JsValue> {
     let points =
         compute_given_function(expr_str, start, end).map_err(|err| JsValue::from_str(&err))?;
-    let scaled_points = scale_points(&points, start, end, y_offset);
+    let scaled_points = scale_points(&points, start, end, y_offset, 10.0, -10.0);
     let js_array = points_to_js_array(scaled_points);
 
     Ok(js_array)
