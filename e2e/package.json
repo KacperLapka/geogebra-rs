@@ -1,0 +1,21 @@
+{
+	"name": "geogebra-rs-e2e",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"scripts": {
+		"db:up": "docker compose -f ../docker-compose.yml up -d && for i in $(seq 1 30); do docker exec my_postgres pg_isready -U myuser -d mydb >/dev/null 2>&1 && exit 0; sleep 1; done; echo 'Postgres did not become ready' >&2; exit 1",
+		"db:down": "docker compose -f ../docker-compose.yml down",
+		"browsers:install": "playwright install chromium",
+		"bddgen": "bddgen",
+		"test": "npm run db:up && bddgen && playwright test",
+		"test:implemented": "npm run db:up && bddgen && playwright test --grep-invert @unimplemented",
+		"test:report": "playwright show-report"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.0",
+		"@types/node": "^22.0.0",
+		"playwright-bdd": "^9.2.1",
+		"typescript": "^5.9.0"
+	}
+}
