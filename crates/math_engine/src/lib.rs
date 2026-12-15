@@ -363,6 +363,19 @@ pub fn points_to_js_array(points: Vec<PointResult>) -> js_sys::Array {
     js_array
 }
 
+pub fn evaluate_function_inner(
+    expr_str: &str,
+    start: f64,
+    end: f64,
+    y_offset: f64,
+) -> Result<Vec<PointResult>, String> {
+    let points =
+        compute_given_function(expr_str, start, end)?;
+    let scaled_points = scale_points(&points, start, end, y_offset, 10.0, -10.0);
+
+    Ok(scaled_points)
+}
+
 #[wasm_bindgen]
 pub fn evaluate_function(
     expr_str: &str,
@@ -370,20 +383,18 @@ pub fn evaluate_function(
     end: f64,
     y_offset: f64,
 ) -> Result<js_sys::Array, JsValue> {
-    let points =
-        compute_given_function(expr_str, start, end).map_err(|err| JsValue::from_str(&err))?;
-    let scaled_points = scale_points(&points, start, end, y_offset, 10.0, -10.0);
-    let js_array = points_to_js_array(scaled_points);
-
-    Ok(js_array)
+    let scaled_points = evaluate_function_inner(expr_str, start, end, y_offset)
+        .map_err(|err| JsValue::from_str(&err))?;
+    Ok(points_to_js_array(scaled_points))
 }
 
-pub fn compute_derivative(expr_str: &str) -> Result<String, JsValue> {
+pub fn compute_derivative(expr_str: &str) -> Result<String, String> {
     let derivative = diff(expr_str.to_string(), "x".to_string(), Some(&[]), None)
-        .map_err(|err| JsValue::from_str(&format!("Derivation error: {:?}", err)))?;
+        .map_err(|err| format!("Derivation error: {:?}", err))?;
 
     Ok(derivative)
 }
+
 
 // #[cfg(test)]
 // mod tests {
