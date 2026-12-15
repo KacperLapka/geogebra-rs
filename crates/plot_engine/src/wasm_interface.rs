@@ -14,12 +14,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use math_engine::Mathematician;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use winit::event_loop::EventLoop;
 use winit::event_loop::EventLoopProxy;
 use winit::platform::web::EventLoopExtWebSys;
+
+use math_engine::function::Function;
 
 use crate::app::{App, UserEvent};
 use crate::error::PlotError;
@@ -75,11 +76,11 @@ impl PlotEngine {
     #[wasm_bindgen(js_name = "addToGraph")]
     pub fn add_to_graph(
         &mut self,
-        mathematician: Mathematician,
+        function: Function,
         color: Option<Vec<f32>>,
     ) -> Result<u8, PlotError> {
         let color = rgb_to_color(color.unwrap_or(vec![255.0, 0.0, 0.0]))?;
-        let id = self.with_state(|state| state.push_function(mathematician, color))?;
+        let id = self.with_state(|state| state.push_function(function, color))?;
         self.request_redraw();
         Ok(id)
     }

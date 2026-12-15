@@ -204,7 +204,7 @@ impl Mathematician {
             let p1_f = &pts_f[i];
             let p1_c = &pts_c[i];
             let p1_i = &pts_i[i];
-            
+
             if p1_f.y.abs() < tolerance {
                 self.roots.push(p1_f.x);
             }

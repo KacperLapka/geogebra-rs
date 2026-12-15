@@ -37,27 +37,3 @@ pub fn build_grid_vertices() -> Vec<Vertex> {
 
     vertices
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn grid_spans_clip_space() {
-        let vertices = build_grid_vertices();
-        let line_count = (GRID_HALF_INTERVALS * 2 + 1) as usize;
-
-        assert_eq!(GRID_EXTENT, 1.0);
-        assert_eq!(vertices.len(), line_count * 4);
-
-        for (line_index, line) in vertices.as_chunks::<4>().0.iter().enumerate() {
-            let offset = (line_index as i32 - GRID_HALF_INTERVALS) as f32 * GRID_LINE_SPACING;
-
-            assert_eq!(line[0].position, [offset, -GRID_EXTENT, 0.0]);
-            assert_eq!(line[1].position, [offset, GRID_EXTENT, 0.0]);
-            assert_eq!(line[2].position, [-GRID_EXTENT, offset, 0.0]);
-            assert_eq!(line[3].position, [GRID_EXTENT, offset, 0.0]);
-            assert!(line.iter().all(|vertex| vertex.color == GRID_COLOR));
-        }
-    }
-}

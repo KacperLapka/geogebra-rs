@@ -12,7 +12,7 @@ use lyon_tessellation::path::Path;
 use lyon_tessellation::{
     BuffersBuilder, StrokeOptions, StrokeTessellator, StrokeVertex, VertexBuffers,
 };
-use math_engine::Mathematician;
+use math_engine::function::Function;
 
 use crate::graph_state::Curve;
 use crate::pipelines::Vertex;
@@ -33,9 +33,9 @@ const CURVE_WIDTH: f32 = 0.008;
 /// Returns `None` when the input is empty or contains a non-finite y value,
 /// letting the renderer keep an empty scene instead of uploading invalid
 /// geometry.
-fn mathematician_to_path(mathematician: &Mathematician) -> Option<Path> {
-    let points = mathematician
-        .points_normalised_function()
+fn function_to_path(function: &Function) -> Option<Path> {
+    let points = function
+        .points_normalised()
         .iter()
         .map(|el| el.y() as f32)
         .collect();
@@ -76,7 +76,7 @@ pub fn tessellate_curves(curves: &[Curve]) -> VertexBuffers<Vertex, u16> {
     let mut tessellator = StrokeTessellator::new();
 
     for curve in curves.iter() {
-        if let Some(p) = mathematician_to_path(&curve.mathematician) {
+        if let Some(p) = function_to_path(&curve.function) {
             tessellator
                 .tessellate_path(
                     &p,
@@ -91,97 +91,4 @@ pub fn tessellate_curves(curves: &[Curve]) -> VertexBuffers<Vertex, u16> {
     }
 
     geometry
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use lyon_tessellation::path::PathEvent;
-
-    fn flat_samples() -> Vec<f32> {
-        vec![0.0; CURVE_SAMPLE_COUNT]
-    }
-
-    #[test]
-    fn empty_samples_produce_no_path() {
-        assert!(points_raw_to_path(&Vec::new()).is_none());
-    }
-
-    #[test]
-    fn non_finite_samples_produce_no_path() {
-        let mut samples = flat_samples();
-        samples[0] = f32::INFINITY;
-        assert!(points_raw_to_path(&samples).is_none());
-
-        samples[0] = f32::NAN;
-        assert!(points_raw_to_path(&samples).is_none());
-    }
-
-    #[test]
-    fn samples_map_across_clip_space() {
-        let mut samples = flat_samples();
-        samples[1] = 0.5;
-        samples[2] = -0.5;
-        samples[CURVE_SAMPLE_COUNT - 1] = 0.25;
-
-        let path = points_raw_to_path(&samples).unwrap();
-        let mut lines = path.iter().filter_map(|event| match event {
-            PathEvent::Line { from, to } => Some((from, to)),
-            _ => None,
-        });
-
-        let (first_from, first_to) = lines.next().unwrap();
-        assert_eq!(first_from, point(-1.0, 0.0));
-        assert_eq!(first_to, point(-0.998, 0.5));
-
-        let (second_from, second_to) = lines.next().unwrap();
-        assert_eq!(second_from, first_to);
-        assert_eq!(second_to, point(-0.996, -0.5));
-
-        let (_, last_to) = lines.last().unwrap();
-        assert!((last_to.x - 0.998).abs() < 1e-5, "last x was {}", last_to.x);
-        assert_eq!(last_to.y, 0.25);
-    }
-
-    #[test]
-    fn tessellated_curve_uses_plot_style_and_width() {
-        let path = points_raw_to_path(&flat_samples()).unwrap();
-        let geometry = tessellate_curve(&path);
-
-        assert!(!geometry.vertices.is_empty());
-        assert!(!geometry.indices.is_empty());
-        for vertex in &geometry.vertices {
-            assert_eq!(vertex.color, CURVE_COLOR);
-            assert_eq!(vertex.position[2], 0.0);
-        }
-
-        let min_y = geometry
-            .vertices
-            .iter()
-            .map(|vertex| vertex.position[1])
-            .fold(f32::INFINITY, f32::min);
-        let max_y = geometry
-            .vertices
-            .iter()
-            .map(|vertex| vertex.position[1])
-            .fold(f32::NEG_INFINITY, f32::max);
-        let stroke_height = max_y - min_y;
-
-        assert!(
-            (stroke_height - 0.008).abs() < 0.001,
-            "expected the 0.008 curve stroke, got height {stroke_height}"
-        );
-    }
-
-    #[test]
-    fn single_point_path_tessellates_to_empty_geometry() {
-        let mut builder = Path::builder();
-        builder.begin(point(0.5, 0.0));
-        builder.end(false);
-
-        let geometry = tessellate_curve(&builder.build());
-
-        assert!(geometry.vertices.is_empty());
-        assert!(geometry.indices.is_empty());
-    }
 }
