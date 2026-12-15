@@ -119,7 +119,7 @@ impl PlotEngine {
                 .iter()
                 .map(|curve| FunctionDescriptor {
                     id: curve.id,
-                    function: curve.mathematician.function(),
+                    function: curve.function.function(),
                 })
                 .collect::<Vec<_>>())
         })

@@ -89,28 +89,7 @@ impl Function {
 
 #[wasm_bindgen]
 impl Function {
-	
-	//the name that shows up in js is the one in the wasm_bindgen block below
-	#[wasm_bindgen(js_name = to_points)]
-	pub fn js_to_points(&mut self) -> Result<(), JsValue> {
-		self.to_points()
-			.map_err(|err| JsValue::from_str(&err))
-	}
-
-	#[wasm_bindgen(js_name = zoom)]
-    pub fn js_zoom(&mut self, factor: f64) -> Result<(), JsValue> {
-        self.zoom(factor).map_err(|err| JsValue::from_str(&err))
-    }
-
-    #[wasm_bindgen(js_name = add_offset)]
-    pub fn js_add_offset(&mut self, x_shift: f64, y_shift: f64) -> Result<(), JsValue> {
-        self.add_offset(x_shift, y_shift)
-            .map_err(|err| JsValue::from_str(&err))
-    }
-}
-
-#[wasm_bindgen]
-impl Function {
+    #[wasm_bindgen(constructor)]
     pub fn new(function: String) -> Function {
         Function {
             function,

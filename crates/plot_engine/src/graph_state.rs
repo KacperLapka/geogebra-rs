@@ -137,14 +137,10 @@ impl Default for GraphState {
 }
 
 /// Captures the message from a `math_engine` error at the domain boundary.
-fn math_error(error: JsValue) -> PlotError {
+fn math_error(error: String) -> PlotError {
     #[cfg(target_arch = "wasm32")]
     {
-        PlotError::Math(
-            error
-                .as_string()
-                .unwrap_or_else(|| "unknown math engine error".to_owned()),
-        )
+        PlotError::Math(error)
     }
 
     #[cfg(not(target_arch = "wasm32"))]

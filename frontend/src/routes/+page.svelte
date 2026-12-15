@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import initPlot, { PlotEngine, Mathematician } from '#lib/pkg_plot/plot_engine.js';
+	import initPlot, { PlotEngine, Mathematician, Function } from '#lib/pkg_plot/plot_engine.js';
 	import plotWasmUrl from '#lib/pkg_plot/plot_engine_bg.wasm?url';
 
 	type WynikObliczen = {
@@ -59,7 +59,7 @@
 	const PAN_SPEED_Y = 0.6;
 
 	let plotEngine: PlotEngine | null = null;
-	let activeMathInstances: Mathematician[] = [];
+	let activeMathInstances: Function[] = [];
 
 	// Wykrywa samodzielną zmienną `a` (nie część słowa np. `tan` czy `abs`)
 	let maParametrA = $derived(/\ba\b/.test(funkcja));
@@ -122,12 +122,8 @@
 		}
 	}
 
-	let wartoscWPunkcie = $derived(
-		wynik ? ocenWyrazenieWX(wynik.wzorPodstawiony, punktX) : null
-	);
-	let nachylenieWPunkcie = $derived(
-		wynik ? ocenWyrazenieWX(wynik.pochodna, punktX) : null
-	);
+	let wartoscWPunkcie = $derived(wynik ? ocenWyrazenieWX(wynik.wzorPodstawiony, punktX) : null);
+	let nachylenieWPunkcie = $derived(wynik ? ocenWyrazenieWX(wynik.pochodna, punktX) : null);
 
 	function wyczyscInstancjeMath() {
 		for (const inst of activeMathInstances) {
@@ -148,11 +144,10 @@
 		wyczyscInstancjeMath();
 	}
 
-	function zbudujMath(wzor: string): Mathematician {
-		const m = new Mathematician(wzor);
+	function zbudujMath(wzor: string): Function {
+		const m = new Function(wzor);
 		m.start = -10;
 		m.end = 10;
-		m.calc_derivatives();
 		m.to_points();
 		activeMathInstances.push(m);
 		return m;
@@ -408,7 +403,9 @@
 					<span class="kropka-status" class:aktywny={wasmGotowy}></span>
 					{wasmGotowy ? 'Silnik WASM gotowy' : 'Ładowanie modułu WASM...'}
 				</span>
-				<span class="podpowiedz">Użyj <code>x</code> jako zmiennej (opcjonalnie parametru <code>a</code>)</span>
+				<span class="podpowiedz"
+					>Użyj <code>x</code> jako zmiennej (opcjonalnie parametru <code>a</code>)</span
+				>
 			</div>
 
 			<form class="formularz-funkcji" onsubmit={wyslijDoObliczenia}>
@@ -477,7 +474,12 @@
 		<div class="pasek-warstw">
 			<label class="warstwa-chip">
 				<input type="checkbox" bind:checked={pokazFunkcje} onchange={odswiezWarstwy} />
-				<input type="color" bind:value={kolorFunkcji} oninput={odswiezWarstwy} aria-label="Kolor f(x)" />
+				<input
+					type="color"
+					bind:value={kolorFunkcji}
+					oninput={odswiezWarstwy}
+					aria-label="Kolor f(x)"
+				/>
 				<span>f(x)</span>
 			</label>
 
@@ -549,9 +551,7 @@
 					>
 						−
 					</button>
-					<button type="button" class="secondary mala-btn" onclick={resetWidoku}>
-						Reset
-					</button>
+					<button type="button" class="secondary mala-btn" onclick={resetWidoku}> Reset </button>
 				</div>
 			</div>
 
@@ -597,14 +597,7 @@
 
 					<div class="suwak-x-wiersz">
 						<label for="suwak-x">x</label>
-						<input
-							id="suwak-x"
-							type="range"
-							min="-10"
-							max="10"
-							step="0.1"
-							bind:value={punktX}
-						/>
+						<input id="suwak-x" type="range" min="-10" max="10" step="0.1" bind:value={punktX} />
 						<span class="badge-wartosc">{formatujLiczbe(punktX, 2)}</span>
 					</div>
 
@@ -638,12 +631,7 @@
 					</div>
 
 					<div class="share-wiersz">
-						<input
-							type="text"
-							readonly
-							value={SHARE_PLACEHOLDER}
-							aria-label="Share"
-						/>
+						<input type="text" readonly value={SHARE_PLACEHOLDER} aria-label="Share" />
 						<button type="button" class="secondary mala-btn" onclick={kliknijShare}>
 							{skopiowanoShare ? 'Copied' : 'Copy'}
 						</button>
@@ -659,7 +647,12 @@
 		margin: 0;
 		background: #f8fafc;
 		color: #0f172a;
-		font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+		font-family:
+			system-ui,
+			-apple-system,
+			BlinkMacSystemFont,
+			'Segoe UI',
+			sans-serif;
 	}
 
 	main {
@@ -798,7 +791,9 @@
 		font-size: 0.9rem;
 		font-weight: 600;
 		cursor: pointer;
-		transition: background 0.15s ease, border-color 0.15s ease;
+		transition:
+			background 0.15s ease,
+			border-color 0.15s ease;
 	}
 
 	button.primary {
