@@ -5,7 +5,6 @@
 //! success, so a failed expression can never replace the last valid curve.
 
 use math_engine::function::Function;
-use wasm_bindgen::JsValue;
 
 use crate::error::PlotError;
 
