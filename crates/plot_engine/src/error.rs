@@ -115,3 +115,113 @@ impl From<PlotError> for JsValue {
         js_error.into()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every variant, with a representative payload for the data-carrying ones.
+    ///
+    /// The order matches [`EXPECTED_CODES`].
+    fn all_variants() -> Vec<PlotError> {
+        vec![
+            PlotError::EmptyFunction,
+            PlotError::InvalidRange,
+            PlotError::InvalidZoom,
+            PlotError::InvalidColor,
+            PlotError::NoFunctionLoaded,
+            PlotError::Math("boom".to_string()),
+            PlotError::StateBusy,
+            PlotError::WindowUnavailable,
+            PlotError::DocumentUnavailable,
+            PlotError::CanvasNotFound("plot".to_string()),
+            PlotError::NotACanvas,
+            PlotError::EventLoop("nope".to_string()),
+            PlotError::TooManyFunctions,
+            PlotError::NotFound,
+        ]
+    }
+
+    /// The stable identifiers in the same order as [`all_variants`].
+    const EXPECTED_CODES: [&str; 14] = [
+        "EmptyFunction",
+        "InvalidRange",
+        "InvalidZoom",
+        "InvalidColor",
+        "NoFunctionLoaded",
+        "MathError",
+        "StateBusy",
+        "WindowUnavailable",
+        "DocumentUnavailable",
+        "CanvasNotFound",
+        "NotACanvas",
+        "EventLoopError",
+        "TooManyFunctions",
+        "NotFound",
+    ];
+
+    fn sample_payloads() -> Vec<(PlotError, &'static str)> {
+        vec![
+            (PlotError::Math("boom".to_string()), "boom"),
+            (PlotError::CanvasNotFound("plot".to_string()), "plot"),
+            (PlotError::EventLoop("nope".to_string()), "nope"),
+        ]
+    }
+
+    #[test]
+    fn code_maps_every_variant_to_its_expected_identifier() {
+        let variants = all_variants();
+        assert_eq!(
+            variants.len(),
+            EXPECTED_CODES.len(),
+            "the variant list and the expected codes drifted apart"
+        );
+
+        for (error, expected) in variants.iter().zip(EXPECTED_CODES) {
+            assert_eq!(error.code(), expected, "unexpected code for {error:?}");
+        }
+    }
+
+    #[test]
+    fn code_is_pairwise_unique_across_all_variants() {
+        // `code()` becomes `error.name` in JavaScript, so two variants sharing a
+        // code would make them indistinguishable to the frontend.
+        let codes: Vec<&'static str> = all_variants().iter().map(PlotError::code).collect();
+
+        for (index, code) in codes.iter().enumerate() {
+            for (other_index, other) in codes.iter().enumerate().skip(index + 1) {
+                assert_ne!(
+                    code, other,
+                    "codes {index} and {other_index} collide on {code:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn display_is_non_empty_for_every_variant() {
+        for error in all_variants() {
+            let message = error.to_string();
+            assert!(!message.is_empty(), "{error:?} rendered an empty message");
+        }
+    }
+
+    #[test]
+    fn display_mentions_the_payload_of_data_carrying_variants() {
+        for (error, payload) in sample_payloads() {
+            let message = error.to_string();
+            assert!(
+                message.contains(payload),
+                "{error:?} rendered {message:?}, which omits {payload:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn plot_error_implements_std_error() {
+        // The only non-derived trait of the group: `Clone`, `Debug`, `PartialEq`
+        // and `Eq` come from `#[derive]` and need no test of their own.
+        fn assert_error<T: std::error::Error>() {}
+        assert_error::<PlotError>();
+    }
+}

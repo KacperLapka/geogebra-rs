@@ -98,3 +98,55 @@ pub fn create_pipeline(
         cache: None,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Byte size of one `[f32; 3]` payload, the size of both attributes.
+    const VEC3_BYTES: wgpu::BufferAddress = std::mem::size_of::<[f32; 3]>() as wgpu::BufferAddress;
+
+    #[test]
+    fn stride_matches_the_vertex_size() {
+        // `desc()` hard-codes the stride; it has to agree with the struct the
+        // bytes actually come from.
+        assert_eq!(
+            Vertex::desc().array_stride,
+            std::mem::size_of::<Vertex>() as wgpu::BufferAddress
+        );
+    }
+
+    #[test]
+    fn position_is_the_first_attribute() {
+        let attribute = Vertex::desc().attributes[0];
+
+        assert_eq!(
+            attribute.offset,
+            std::mem::offset_of!(Vertex, position) as wgpu::BufferAddress
+        );
+        assert_eq!(attribute.shader_location, 0);
+        assert_eq!(attribute.format, wgpu::VertexFormat::Float32x3);
+    }
+
+    #[test]
+    fn color_follows_the_position() {
+        // Ties `desc()`'s hard-coded offset to the struct instead of repeating it.
+        let attribute = Vertex::desc().attributes[1];
+
+        assert_eq!(
+            attribute.offset,
+            std::mem::offset_of!(Vertex, color) as wgpu::BufferAddress
+        );
+        assert_eq!(attribute.shader_location, 1);
+        assert_eq!(attribute.format, wgpu::VertexFormat::Float32x3);
+    }
+
+    #[test]
+    fn attributes_tile_the_stride_without_gaps_or_overlap() {
+        let layout = Vertex::desc();
+        let [position, color] = [layout.attributes[0], layout.attributes[1]];
+
+        assert_eq!(position.offset + VEC3_BYTES, color.offset);
+        assert_eq!(color.offset + VEC3_BYTES, layout.array_stride);
+    }
+}

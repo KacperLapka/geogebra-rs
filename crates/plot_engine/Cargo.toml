@@ -21,6 +21,9 @@ lyon_tessellation = "1.0.23"
 math_engine = { path = "../math_engine" }
 wasm-bindgen = "0.2"
 
+[dev-dependencies]
+wasm-bindgen-test = "0.3"
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 console_error_panic_hook = "0.1.7"
 console_log = "1.1"
