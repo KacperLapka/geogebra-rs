@@ -31,7 +31,7 @@ impl GraphState {
             changed: false,
             curves: Vec::new(),
             offset: (0.0, 0.0),
-            zoom: 0.0,
+            zoom: 1.0,
         }
     }
 
@@ -53,6 +53,9 @@ impl GraphState {
         function
             .add_offset(self.offset.0, self.offset.1)
             .map_err(math_error)?;
+
+        function.zoom(self.zoom).map_err(math_error)?;
+
         let new_curve = Curve {
             id,
             function,
@@ -160,16 +163,6 @@ mod tests {
         }
     }
 
-    fn assert_y_samples_ne(actual: &[f64], expected: &[f64]) {
-        assert_eq!(actual.len(), expected.len(), "sample counts differ");
-        for (actual, expected) in actual.iter().zip(expected.iter()) {
-            if (*actual - *expected).abs() > 1e-12 {
-                return;
-            }
-        }
-        panic!("samples are equal");
-    }
-
     #[test]
     fn pushing_new_function() -> Result<(), PlotError> {
         let mut state = GraphState::new();
@@ -205,7 +198,7 @@ mod tests {
         assert!(!state.changed);
         assert!(state.curves.is_empty());
         assert_eq!(state.offset, (0.0, 0.0));
-        assert_eq!(state.zoom, 0.0);
+        assert_eq!(state.zoom, 1.0);
     }
 
     #[test]
@@ -264,8 +257,12 @@ mod tests {
 
         state.push_function(sampled("x^2"), RED)?;
 
-        let without_zoom = y_samples(&sampled("x^2"));
-        assert_y_samples_ne(&y_samples(&state.curves[1].function), &without_zoom);
+        // The pushed curve replays `zoom` on the default window, so it has to land
+        // on exactly the range the existing curve already covers.
+        assert_y_samples_eq(
+            &y_samples(&state.curves[1].function),
+            &y_samples(&state.curves[0].function),
+        );
 
         Ok(())
     }
@@ -318,11 +315,56 @@ mod tests {
         state.zoom_all(0.5)?;
 
         assert!(state.changed);
-        // `zoom` accumulates the factor instead of multiplying it.
+        // `zoom` composes the factor multiplicatively.
         assert_eq!(state.zoom, 0.5);
         for (index, old) in before.iter().enumerate() {
             assert_ne!(&y_samples(&state.curves[index].function), old);
         }
+
+        Ok(())
+    }
+
+    #[test]
+    fn zoom_all_by_one_changes_nothing() -> Result<(), PlotError> {
+        let mut state = GraphState::new();
+        state.push_function(sampled("x^2"), RED)?;
+        state.changed = false;
+        let before = y_samples(&state.curves[0].function);
+
+        state.zoom_all(1.0)?;
+
+        assert_eq!(state.zoom, 1.0);
+        assert_eq!(y_samples(&state.curves[0].function), before);
+        assert!(!state.changed, "a 1.0 zoom should leave the graph clean");
+
+        Ok(())
+    }
+
+    #[test]
+    fn two_half_zooms_cover_the_same_range_as_one_quarter_zoom() -> Result<(), PlotError> {
+        let mut twice = GraphState::new();
+        twice.push_function(sampled("x^2"), RED)?;
+        twice.zoom_all(0.5)?;
+        twice.zoom_all(0.5)?;
+
+        let mut once = GraphState::new();
+        once.push_function(sampled("x^2"), RED)?;
+        once.zoom_all(0.25)?;
+
+        assert!(
+            (twice.zoom - 0.25).abs() < 1e-12,
+            "0.5 twice should accumulate to 0.25, got {}",
+            twice.zoom
+        );
+        assert!(
+            (once.zoom - 0.25).abs() < 1e-12,
+            "a single 0.25 should accumulate to 0.25, got {}",
+            once.zoom
+        );
+        assert_y_samples_eq(
+            &y_samples(&twice.curves[0].function),
+            &y_samples(&once.curves[0].function),
+        );
 
         Ok(())
     }
@@ -339,7 +381,7 @@ mod tests {
         }
 
         assert!(!state.changed);
-        assert_eq!(state.zoom, 0.0);
+        assert_eq!(state.zoom, 1.0);
         assert_eq!(y_samples(&state.curves[0].function), before);
 
         Ok(())
@@ -347,9 +389,6 @@ mod tests {
 
     #[test]
     fn zoom_all_on_an_empty_graph_succeeds() {
-        // Pins observed behaviour: `add_offset_all` guards against an empty graph
-        // but `zoom_all` does not, so it reports success and marks the graph dirty
-        // with nothing loaded. Update this test once the guard is added.
         let mut state = GraphState::new();
 
         assert_eq!(state.zoom_all(0.5), Ok(()));
