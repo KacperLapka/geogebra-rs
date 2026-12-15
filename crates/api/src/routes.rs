@@ -8,6 +8,7 @@ use serde_json::Value;
 use std::sync::Arc;
 
 //checks if the given slug is correct
+pub(crate)
 fn is_slug(s: &str) -> bool {
     s.len() == 8
         && s.bytes()
@@ -56,5 +57,25 @@ pub async fn load(
     match blob {
         Some(val) => Ok(Json(val)),
         None => Err(StatusCode::NOT_FOUND),
+    }
+}
+
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+	use crate::store::{SLUG_ALPHABET, mint_slug};
+
+    #[test]
+    fn mint_slug_has_length_8_and_valid_chars() {
+        for _ in 0..500 {
+            let slug = mint_slug();
+            assert_eq!(slug.len(), 8);
+            assert!(
+                slug.bytes()
+                    .all(|b| SLUG_ALPHABET.contains(&b))
+            );
+        }
     }
 }

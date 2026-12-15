@@ -71,11 +71,12 @@ impl GraphState {
     /// The dirty flag is only set on success, so the last rendered curve stays
     /// visible when the operation fails.
     pub fn add_offset_all(&mut self, x_shift: f64, y_shift: f64) -> Result<(), PlotError> {
-        if self.curves.is_empty() {
-            return Err(PlotError::NoFunctionLoaded);
+        if x_shift == 0.0 && y_shift == 0.0 {
+            return Ok(());
         }
 
         for el in self.curves.iter_mut() {
+            self.changed = true;
             el.function
                 .add_offset(x_shift, y_shift)
                 .map_err(math_error)?;
@@ -84,7 +85,6 @@ impl GraphState {
         self.offset.0 += x_shift;
         self.offset.1 += y_shift;
 
-        self.changed = true;
         Ok(())
     }
 
@@ -97,10 +97,14 @@ impl GraphState {
             return Err(PlotError::InvalidZoom);
         }
 
+        if factor == 1.0 {
+            return Ok(());
+        }
+
         for el in self.curves.iter_mut() {
             el.function.zoom(factor).map_err(math_error)?;
         }
-        self.zoom += factor;
+        self.zoom *= factor;
         self.changed = true;
         Ok(())
     }
