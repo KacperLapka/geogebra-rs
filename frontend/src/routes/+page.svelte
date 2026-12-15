@@ -2,7 +2,19 @@
 	import { onMount, onDestroy } from 'svelte';
 	import initPlot, { PlotEngine, Mathematician, Function } from '#lib/pkg_plot/plot_engine.js';
 	import plotWasmUrl from '#lib/pkg_plot/plot_engine_bg.wasm?url';
-
+	import {
+		czyMaParametrA,
+		formatujLiczbe,
+		formatujListe,
+		hexToRgb255,
+		normalizujStanPrzestrzeni,
+		ocenWyrazenieWX,
+		parsujPunktX,
+		podstawParametrA,
+		zbudujStanPrzestrzeni,
+		zbudujWzorStycznej,
+		type StanPrzestrzeni
+	} from '#lib/plotHelpers.ts';
 	const API_BASE = 'http://127.0.0.1:3000';
 
 	type StanWarstwy = {
@@ -28,6 +40,7 @@
 	};
 
 	let zoomSteps = $state(0);
+	let aktualnyZoom = 1;
 	let panX = $state(0);
 	let panY = $state(0);
 
@@ -94,7 +107,7 @@
 	let activeMathInstances: Function[] = [];
 
 	// Wykrywa samodzielną zmienną `a` (nie część słowa np. `tan` czy `abs`)
-	let maParametrA = $derived(/\ba\b/.test(funkcja));
+	let maParametrA = $derived(czyMaParametrA(funkcja));
 
 	let pokazStyczna = $state(true);
 	let kolorStycznej = $state('#ef4444');
@@ -121,12 +134,6 @@
 		}
 	}
 
-	function zbudujWzorStycznej(x0: number, y0: number, nachylenie: number): string {
-		const m = Number.isFinite(nachylenie) ? nachylenie : 0;
-		const b = y0 - m * x0;
-		return `(${m.toFixed(6)}) * x + (${b.toFixed(6)})`;
-	}
-
 	function zsynchronizujStyczna() {
 		usunStycznaZWykresu();
 		if (!plotEngine || !wasmGotowy || !pokazStyczna || !wynik) return;
@@ -141,6 +148,9 @@
 			const mInst = new Function(wzor);
 			mInst.start = -10;
 			mInst.end = 10;
+			if (aktualnyZoom !== 1) {
+				mInst.zoom(aktualnyZoom);
+			}
 			mInst.to_points();
 			tangentMathInstance = mInst;
 			tangentGraphId = plotEngine.addToGraph(mInst, hexToRgb255(kolorStycznej, [239, 68, 68]));
@@ -150,12 +160,8 @@
 	}
 
 	function handlePunktXInput(e: Event) {
-		const raw = (e.currentTarget as HTMLInputElement).value;
-		if (raw.trim() === '' || raw === '-' || raw === '+' || raw.endsWith('.')) {
-			return;
-		}
-		const parsed = Number(raw);
-		if (!Number.isFinite(parsed)) return;
+		const parsed = parsujPunktX((e.currentTarget as HTMLInputElement).value);
+		if (parsed === null) return;
 		punktX = parsed;
 		zsynchronizujStyczna();
 	}
@@ -167,43 +173,8 @@
 		zsynchronizujStyczna();
 	}
 
-	function podstawParametrA(wzor: string, wartoscA: number): string {
-		if (!/\ba\b/.test(wzor)) return wzor.trim();
-		const sformatowaneA = Number.isInteger(wartoscA)
-			? String(wartoscA)
-			: `(${wartoscA.toFixed(2)})`;
-		return wzor.replace(/\ba\b/g, sformatowaneA).trim();
-	}
-
-	function hexToRgb255(hex: string, fallback: [number, number, number]): [number, number, number] {
-		const clean = hex.replace('#', '').trim();
-		if (clean.length !== 6) return fallback;
-		const r = Number.parseInt(clean.slice(0, 2), 16);
-		const g = Number.parseInt(clean.slice(2, 4), 16);
-		const b = Number.parseInt(clean.slice(4, 6), 16);
-		if ([r, g, b].some((v) => Number.isNaN(v))) return fallback;
-		return [r, g, b];
-	}
-
-	function formatujLiczbe(wartosc: number, precyzja = 3): string {
-		if (!Number.isFinite(wartosc)) return '—';
-		const oczyszczona = Math.abs(wartosc) < 1e-9 ? 0 : wartosc;
-		const zaokraglona = Number(oczyszczona.toFixed(precyzja));
-		return Object.is(zaokraglona, -0) ? '0' : String(zaokraglona);
-	}
-
-	function formatujListe(lista: number[], maxElementow = 8): string {
-		if (!lista.length) return 'brak w zakresie';
-		const sformatowane = Array.from(new Set(lista.map((v) => formatujLiczbe(v, 3))));
-		if (sformatowane.length <= maxElementow) {
-			return sformatowane.join(', ');
-		}
-		return `${sformatowane.slice(0, maxElementow).join(', ')} (+${sformatowane.length - maxElementow})`;
-	}
-
-	function zbudujStanPrzestrzeni(): StanPrzestrzeni {
-		return {
-			version: 1,
+	function zbudujAktualnyStan(): StanPrzestrzeni {
+		return zbudujStanPrzestrzeni({
 			expression: funkcja,
 			paramA: parametrA,
 			pointX: punktX,
@@ -212,12 +183,8 @@
 				df: { visible: pokazPochodna, color: kolorPochodnej },
 				d2f: { visible: pokazDrugaPochodna, color: kolorDrugiejPochodnej }
 			},
-			view: {
-				zoomSteps,
-				panX,
-				panY
-			}
-		};
+			view: { zoomSteps, panX, panY }
+		});
 	}
 
 	async function kliknijShare() {
@@ -229,7 +196,7 @@
 			const res = await fetch(`${API_BASE}/api/workspaces`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(zbudujStanPrzestrzeni())
+				body: JSON.stringify(zbudujAktualnyStan())
 			});
 
 			if (!res.ok) {
@@ -278,26 +245,20 @@
 				return;
 			}
 
-			const stan = (await res.json()) as Partial<StanPrzestrzeni>;
-			if (typeof stan.expression === 'string') {
-				funkcja = stan.expression;
-			}
-			if (typeof stan.paramA === 'number' && Number.isFinite(stan.paramA)) {
-				parametrA = stan.paramA;
-			}
-			if (typeof stan.pointX === 'number' && Number.isFinite(stan.pointX)) {
-				punktX = stan.pointX;
-			}
-			if (stan.layers) {
-				if (typeof stan.layers.f?.visible === 'boolean') pokazFunkcje = stan.layers.f.visible;
-				if (typeof stan.layers.f?.color === 'string') kolorFunkcji = stan.layers.f.color;
-				if (typeof stan.layers.df?.visible === 'boolean') pokazPochodna = stan.layers.df.visible;
-				if (typeof stan.layers.df?.color === 'string') kolorPochodnej = stan.layers.df.color;
-				if (typeof stan.layers.d2f?.visible === 'boolean')
-					pokazDrugaPochodna = stan.layers.d2f.visible;
-				if (typeof stan.layers.d2f?.color === 'string')
-					kolorDrugiejPochodnej = stan.layers.d2f.color;
-			}
+			const stan = normalizujStanPrzestrzeni(
+				(await res.json()) as Partial<StanPrzestrzeni>,
+				zbudujAktualnyStan()
+			);
+
+			funkcja = stan.expression;
+			parametrA = stan.paramA;
+			punktX = stan.pointX;
+			pokazFunkcje = stan.layers.f.visible;
+			kolorFunkcji = stan.layers.f.color;
+			pokazPochodna = stan.layers.df.visible;
+			kolorPochodnej = stan.layers.df.color;
+			pokazDrugaPochodna = stan.layers.d2f.visible;
+			kolorDrugiejPochodnej = stan.layers.d2f.color;
 
 			const czysta = funkcja.trim();
 			if (czysta) {
@@ -305,35 +266,22 @@
 				wykonajObliczeniaDlaWzorow(czysta, podstawiony);
 			}
 
-			zoomSteps = 0;
-			panX = 0;
-			panY = 0;
-
-			if (stan.view) {
-				const targetZoom =
-					typeof stan.view.zoomSteps === 'number' && Number.isFinite(stan.view.zoomSteps)
-						? Math.trunc(stan.view.zoomSteps)
-						: 0;
-				const stepFactor = targetZoom < 0 ? 0.85 : 1.15;
-				for (let i = 0; i < Math.abs(targetZoom); i++) {
-					plotEngine.zoom(stepFactor);
-				}
-				zoomSteps = targetZoom;
-
-				const targetPanX =
-					typeof stan.view.panX === 'number' && Number.isFinite(stan.view.panX)
-						? stan.view.panX
-						: 0;
-				const targetPanY =
-					typeof stan.view.panY === 'number' && Number.isFinite(stan.view.panY)
-						? stan.view.panY
-						: 0;
-				if (targetPanX !== 0 || targetPanY !== 0) {
-					plotEngine.addOffset(targetPanX, targetPanY);
-				}
-				panX = targetPanX;
-				panY = targetPanY;
+			aktualnyZoom = 1;
+			const targetZoom = stan.view.zoomSteps;
+			const stepFactor = targetZoom < 0 ? 0.85 : 1.15;
+			for (let i = 0; i < Math.abs(targetZoom); i++) {
+				plotEngine.zoom(stepFactor);
+				aktualnyZoom *= stepFactor;
 			}
+			zoomSteps = targetZoom;
+
+			const targetPanX = stan.view.panX;
+			const targetPanY = stan.view.panY;
+			if (targetPanX !== 0 || targetPanY !== 0) {
+				plotEngine.addOffset(targetPanX, targetPanY);
+			}
+			panX = targetPanX;
+			panY = targetPanY;
 
 			shareUrl = window.location.href;
 		} catch (e) {
@@ -342,31 +290,6 @@
 		}
 	}
 
-	// Bezpieczna ewaluacja prostego wyrażenia w punkcie x pod podgląd w "Point analysis"
-	function ocenWyrazenieWX(wzor: string, xVal: number): number | null {
-		if (!wzor.trim() || typeof xVal !== 'number' || !Number.isFinite(xVal)) return null;
-		try {
-			const expr = wzor
-				.replace(/\^/g, '**')
-				.replace(/\bsin\(/g, 'Math.sin(')
-				.replace(/\bcos\(/g, 'Math.cos(')
-				.replace(/\btan\(/g, 'Math.tan(')
-				.replace(/\bexp\(/g, 'Math.exp(')
-				.replace(/\blog\(/g, 'Math.log(')
-				.replace(/\bsqrt\(/g, 'Math.sqrt(')
-				.replace(/\babs\(/g, 'Math.abs(')
-				.replace(/\bpi\b/gi, 'Math.PI')
-				.replace(/\be\b/g, 'Math.E');
-
-			const fn = new globalThis.Function('x', `"use strict"; return (${expr});`) as unknown as (
-				x: number
-			) => number;
-			const res = fn(xVal);
-			return typeof res === 'number' && Number.isFinite(res) ? res : null;
-		} catch {
-			return null;
-		}
-	}
 
 	let wartoscWPunkcie = $derived(wynik ? ocenWyrazenieWX(wynik.wzorPodstawiony, punktX) : null);
 	let nachylenieWPunkcie = $derived(wynik ? ocenWyrazenieWX(wynik.pochodna, punktX) : null);
@@ -395,6 +318,9 @@
 		const m = new Function(wzor);
 		m.start = -10;
 		m.end = 10;
+		if (aktualnyZoom !== 1) {
+			m.zoom(aktualnyZoom);
+		}
 		m.to_points();
 		activeMathInstances.push(m);
 		return m;
@@ -467,7 +393,7 @@
 			const factor = e.deltaY < 0 ? 0.9 : 1.1;
 			try {
 				plotEngine.zoom(factor);
-				zsynchronizujStyczna();
+				aktualnyZoom *= factor;
 			} catch (err) {
 				console.error('Błąd zoom:', err);
 			}
@@ -513,7 +439,6 @@
 
 		try {
 			plotEngine.addOffset(dx, dy);
-			zsynchronizujStyczna();
 		} catch (err) {
 			console.error('Błąd addOffset:', err);
 		}
@@ -615,7 +540,7 @@
 		if (!wasmGotowy || !plotEngine) return;
 		try {
 			plotEngine.zoom(factor);
-			zsynchronizujStyczna();
+			aktualnyZoom *= factor;
 		} catch (err) {
 			console.error('Błąd zoom:', err);
 		}
@@ -623,11 +548,20 @@
 
 	function resetWidoku() {
 		if (!wasmGotowy || !plotEngine) return;
+		if (aktualnyZoom !== 1) {
+			try {
+				plotEngine.zoom(1 / aktualnyZoom);
+			} catch (err) {
+				console.error('Błąd resetu zoomu:', err);
+			}
+			aktualnyZoom = 1;
+		}
 		punktX = 1;
 		parametrA = 1;
-		if (wynik) {
-			zsynchronizujWykres(wynik.wzorPodstawiony, wynik.pochodna, wynik.drugaPochodna);
-			zsynchronizujStyczna();
+		const czysta = funkcja.trim();
+		if (czysta) {
+			const podstawiony = podstawParametrA(czysta, parametrA);
+			wykonajObliczeniaDlaWzorow(czysta, podstawiony);
 		}
 	}
 </script>
