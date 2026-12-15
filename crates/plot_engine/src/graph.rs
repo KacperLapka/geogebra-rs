@@ -92,3 +92,158 @@ pub fn tessellate_curves(curves: &[Curve]) -> VertexBuffers<Vertex, u16> {
 
     geometry
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lyon_tessellation::path::PathEvent;
+
+    const RED: [f32; 3] = [1.0, 0.0, 0.0];
+    const BLUE: [f32; 3] = [0.0, 0.0, 1.0];
+    /// Enough full curves to push the shared buffers past `u16::MAX` vertices.
+    const OVERFLOWING_CURVE_COUNT: usize = 34;
+
+    /// A sampled function over the default `[-10, 10]` window.
+    fn sampled(expr: &str) -> Function {
+        let mut function = Function::new(expr.to_string());
+        function.set_start(-10.0);
+        function.set_end(10.0);
+        function.set_top(10.0);
+        function.set_bot(-10.0);
+        function.to_points().expect("fixture should sample");
+        function
+    }
+
+    /// A curve fixture whose function is already sampled.
+    fn curve(id: u8, expr: &str, color: [f32; 3]) -> Curve {
+        Curve {
+            id,
+            function: sampled(expr),
+            color,
+        }
+    }
+
+    /// A full sample set where every y equals `value`.
+    fn flat_samples(value: f32) -> Vec<f32> {
+        vec![value; CURVE_SAMPLE_COUNT]
+    }
+
+    /// Endpoints of the built path in event order, one entry per sample.
+    fn path_points(path: &Path) -> Vec<(f32, f32)> {
+        let mut points = Vec::new();
+        for event in path.iter() {
+            match event {
+                PathEvent::Begin { at } => points.push((at.x, at.y)),
+                PathEvent::Line { to, .. } => points.push((to.x, to.y)),
+                _ => {}
+            }
+        }
+        points
+    }
+
+    #[test]
+    fn empty_samples_produce_no_path() {
+        assert!(points_raw_to_path(&Vec::new()).is_none());
+    }
+
+    #[test]
+    fn non_finite_samples_produce_no_path() {
+        for value in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert!(
+                points_raw_to_path(&vec![value]).is_none(),
+                "a single {value} sample should be rejected"
+            );
+
+            let mut samples = flat_samples(0.0);
+            samples[CURVE_SAMPLE_COUNT / 2] = value;
+            assert!(
+                points_raw_to_path(&samples).is_none(),
+                "{value} inside a full sample set should be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn y_samples_are_passed_through_unclamped() {
+        let mut samples = flat_samples(0.0);
+        samples[1] = 2.0;
+        samples[2] = -3.5;
+
+        let path = points_raw_to_path(&samples).expect("finite samples should build a path");
+        let points = path_points(&path);
+
+        assert_eq!(points.len(), CURVE_SAMPLE_COUNT);
+        // Outside `[-1, 1]` is intentional: nothing is clamped on the way in.
+        assert_eq!(points[1].1, 2.0);
+        assert_eq!(points[2].1, -3.5);
+    }
+
+    #[test]
+    fn x_mapping_spans_minus_one_to_point_nine_nine_eight() {
+        let mut samples = flat_samples(0.0);
+        samples[0] = 0.25;
+
+        let path = points_raw_to_path(&samples).expect("finite samples should build a path");
+        let points = path_points(&path);
+
+        assert_eq!(points.len(), CURVE_SAMPLE_COUNT);
+        assert_eq!(points[0], (CURVE_X_START, 0.25));
+
+        for (index, (x, y)) in points.iter().enumerate().skip(1) {
+            let expected_x = -1.0 + index as f32 * (2.0 / 1000.0);
+            assert!(
+                (x - expected_x).abs() < 1e-5,
+                "sample {index}: x {x} != {expected_x}"
+            );
+            assert_eq!(*y, 0.0);
+        }
+
+        let last_x = points[CURVE_SAMPLE_COUNT - 1].0;
+        // 999 steps from -1.0 leave a deliberate 0.002 gap on the right edge.
+        assert!(
+            (last_x - 0.998).abs() < 1e-5,
+            "last x should be 0.998, got {last_x}"
+        );
+    }
+
+    #[test]
+    fn sample_sets_that_are_not_one_thousand_long_are_rejected() {
+        // The 1000-sample contract has to hold in every build: a short or an
+        // over-long set would silently stretch x across clip space. Like the empty
+        // and non-finite cases, such input should yield no path instead of relying
+        // on a `debug_assert_eq!` that release builds drop.
+        assert!(points_raw_to_path(&vec![0.0, 0.0]).is_none());
+        assert!(points_raw_to_path(&vec![0.0; CURVE_SAMPLE_COUNT + 1]).is_none());
+    }
+
+    #[test]
+    fn every_vertex_keeps_the_curve_color_and_a_zero_z() {
+        let curve = curve(0, "x", BLUE);
+
+        let geometry = tessellate_curves(std::slice::from_ref(&curve));
+
+        assert!(!geometry.vertices.is_empty());
+        for vertex in &geometry.vertices {
+            assert_eq!(vertex.color, BLUE);
+            assert_eq!(vertex.position[2], 0.0);
+        }
+    }
+
+    #[test]
+    fn tessellation_survives_running_out_of_u16_indices() {
+        // A full curve costs about 2000 vertices, so `OVERFLOWING_CURVE_COUNT`
+        // curves no longer fit a u16 index buffer, while `GraphState` hands out up
+        // to 255 ids. Adding that many functions must not panic the render path:
+        // the overflowing curve has to be skipped or the index type widened, and
+        // whatever comes back still has to be a valid mesh.
+        let curves: Vec<Curve> = (0..OVERFLOWING_CURVE_COUNT)
+            .map(|id| curve(id as u8, "x", RED))
+            .collect();
+
+        let geometry = tessellate_curves(&curves);
+
+        // The mesh itself is lyon's business; what matters is that the call
+        // returns instead of panicking once the index space runs out.
+        assert!(!geometry.vertices.is_empty());
+    }
+}

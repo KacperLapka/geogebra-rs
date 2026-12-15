@@ -152,3 +152,98 @@ pub struct FunctionDescriptor {
     #[wasm_bindgen(readonly, getter_with_clone)]
     pub function: String,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use wasm_bindgen_test::*;
+
+    /// Colors are compared after one division by 255, so f32 rounding is expected.
+    const TOLERANCE: f32 = 1e-6;
+
+    fn assert_color_eq(actual: [f32; 3], expected: [f32; 3]) {
+        for (index, (actual, expected)) in actual.iter().zip(expected.iter()).enumerate() {
+            assert!(
+                (actual - expected).abs() < TOLERANCE,
+                "component {index}: {actual} != {expected}"
+            );
+        }
+    }
+
+    /// Converts a `PlotError` into the JavaScript object seen across the boundary.
+    fn js_error(error: PlotError) -> js_sys::Error {
+        let value: JsValue = error.into();
+        value
+            .dyn_into::<js_sys::Error>()
+            .expect("PlotError should convert into a js_sys::Error")
+    }
+
+    #[wasm_bindgen_test]
+    fn rgb_to_color_scales_the_primaries() -> Result<(), PlotError> {
+        assert_color_eq(rgb_to_color(vec![255.0, 0.0, 0.0])?, [1.0, 0.0, 0.0]);
+        assert_color_eq(rgb_to_color(vec![0.0, 0.0, 0.0])?, [0.0, 0.0, 0.0]);
+        Ok(())
+    }
+
+    #[wasm_bindgen_test]
+    fn rgb_to_color_divides_by_255() -> Result<(), PlotError> {
+        assert_color_eq(rgb_to_color(vec![51.0, 102.0, 153.0])?, [0.2, 0.4, 0.6]);
+        Ok(())
+    }
+
+    #[wasm_bindgen_test]
+    fn rgb_to_color_rejects_arrays_that_are_not_three_elements() {
+        for rgb in [Vec::new(), vec![255.0, 0.0], vec![255.0, 0.0, 0.0, 0.0]] {
+            let length = rgb.len();
+            assert_eq!(
+                rgb_to_color(rgb),
+                Err(PlotError::InvalidColor),
+                "a {length}-element color should be rejected"
+            );
+        }
+    }
+
+    #[wasm_bindgen_test]
+    fn rgb_to_color_rejects_components_outside_the_byte_range() {
+        // `PlotError::InvalidColor` documents components between 0 and 255, so a
+        // negative or over-range component must be refused instead of being scaled
+        // into an out-of-gamut colour.
+        for rgb in [
+            vec![-5.0, 300.0, 0.0],
+            vec![0.0, 0.0, 255.5],
+            vec![f32::NAN, 0.0, 0.0],
+        ] {
+            let described = rgb.clone();
+            assert_eq!(
+                rgb_to_color(rgb),
+                Err(PlotError::InvalidColor),
+                "color {described:?} should be rejected"
+            );
+        }
+    }
+
+    #[wasm_bindgen_test]
+    fn math_error_converts_to_a_js_error() {
+        let error = js_error(PlotError::Math("boom".to_string()));
+        let message = String::from(error.message());
+
+        assert_eq!(String::from(error.name()), "MathError");
+        assert!(
+            message.contains("boom"),
+            "message `{message}` should mention the cause"
+        );
+    }
+
+    #[wasm_bindgen_test]
+    fn canvas_not_found_error_converts_to_a_js_error() {
+        let error = js_error(PlotError::CanvasNotFound("plot".to_string()));
+        let message = String::from(error.message());
+
+        assert_eq!(String::from(error.name()), "CanvasNotFound");
+        assert!(
+            message.contains("plot"),
+            "message `{message}` should mention the canvas id"
+        );
+    }
+}
