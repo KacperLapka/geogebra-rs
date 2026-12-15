@@ -6,7 +6,7 @@ use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 pub mod function;
 
 #[wasm_bindgen]
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct PointResult {
     x: f64,
     y: f64,
@@ -369,8 +369,7 @@ pub fn evaluate_function_inner(
     end: f64,
     y_offset: f64,
 ) -> Result<Vec<PointResult>, String> {
-    let points =
-        compute_given_function(expr_str, start, end)?;
+    let points = compute_given_function(expr_str, start, end)?;
     let scaled_points = scale_points(&points, start, end, y_offset, 10.0, -10.0);
 
     Ok(scaled_points)
@@ -395,72 +394,70 @@ pub fn compute_derivative(expr_str: &str) -> Result<String, String> {
     Ok(derivative)
 }
 
-
 // #[cfg(test)]
 // mod tests {
-    // use super::*;
+// use super::*;
 
-    // #[test]
-    // fn add_offset_changes_points_and_range() {
-        // let mut mathematician = Mathematician::new("x^2".to_string());
-        // mathematician.set_start(-10.0);
-        // mathematician.set_end(10.0);
+// #[test]
+// fn add_offset_changes_points_and_range() {
+// let mut mathematician = Mathematician::new("x^2".to_string());
+// mathematician.set_start(-10.0);
+// mathematician.set_end(10.0);
 
-        // mathematician.calc_derivatives().unwrap();
-        // mathematician.to_points().unwrap();
+// mathematician.calc_derivatives().unwrap();
+// mathematician.to_points().unwrap();
 
-        // let before_points = mathematician.points_normalised_function();
-        // let before_start = mathematician.start;
-        // let before_end = mathematician.end;
-        // let before_y_offset = mathematician.y_offset;
+// let before_points = mathematician.points_normalised_function();
+// let before_start = mathematician.start;
+// let before_end = mathematician.end;
+// let before_y_offset = mathematician.y_offset;
 
-        // mathematician.add_offset(2.0, 1.5).unwrap();
+// mathematician.add_offset(2.0, 1.5).unwrap();
 
-        // let after_points = mathematician.points_normalised_function();
+// let after_points = mathematician.points_normalised_function();
 
-        // assert_ne!(before_y_offset, mathematician.y_offset);
-        // assert_ne!(before_start, mathematician.start);
-        // assert_ne!(before_end, mathematician.end);
+// assert_ne!(before_y_offset, mathematician.y_offset);
+// assert_ne!(before_start, mathematician.start);
+// assert_ne!(before_end, mathematician.end);
 
-        // let x_before = before_points.first().map(|p| p.x()).unwrap_or_default();
-        // let y_before = before_points.first().map(|p| p.y()).unwrap_or_default();
-        // let x_after = after_points.first().map(|p| p.x()).unwrap_or_default();
-        // let y_after = after_points.first().map(|p| p.y()).unwrap_or_default();
+// let x_before = before_points.first().map(|p| p.x()).unwrap_or_default();
+// let y_before = before_points.first().map(|p| p.y()).unwrap_or_default();
+// let x_after = after_points.first().map(|p| p.x()).unwrap_or_default();
+// let y_after = after_points.first().map(|p| p.y()).unwrap_or_default();
 
-        // assert_ne!(x_before, x_after);
-        // assert_ne!(y_before, y_after);
-    // }
-
-    // #[test]
-    // fn zoom_changes_points_and_range() {
-        // let mut mathematician = Mathematician::new("x^2".to_string());
-        // mathematician.set_start(-10.0);
-        // mathematician.set_end(10.0);
-
-        // mathematician.calc_derivatives().unwrap();
-        // mathematician.to_points().unwrap();
-
-        // let before_points = mathematician.points_normalised_function();
-        // let before_start = mathematician.start;
-        // let before_end = mathematician.end;
-
-        // mathematician.zoom(0.5).unwrap();
-
-        // let after_points = mathematician.points_normalised_function();
-
-        // assert_ne!(before_start, mathematician.start);
-        // assert_ne!(before_end, mathematician.end);
-
-        // let x_before = before_points.first().map(|p| p.x()).unwrap_or_default();
-        // let y_before = before_points.first().map(|p| p.y()).unwrap_or_default();
-        // let x_after = after_points.first().map(|p| p.x()).unwrap_or_default();
-        // let y_after = after_points.first().map(|p| p.y()).unwrap_or_default();
-
-        // assert_ne!(x_before, x_after);
-        // assert_ne!(y_before, y_after);
-    // }
+// assert_ne!(x_before, x_after);
+// assert_ne!(y_before, y_after);
 // }
 
+// #[test]
+// fn zoom_changes_points_and_range() {
+// let mut mathematician = Mathematician::new("x^2".to_string());
+// mathematician.set_start(-10.0);
+// mathematician.set_end(10.0);
+
+// mathematician.calc_derivatives().unwrap();
+// mathematician.to_points().unwrap();
+
+// let before_points = mathematician.points_normalised_function();
+// let before_start = mathematician.start;
+// let before_end = mathematician.end;
+
+// mathematician.zoom(0.5).unwrap();
+
+// let after_points = mathematician.points_normalised_function();
+
+// assert_ne!(before_start, mathematician.start);
+// assert_ne!(before_end, mathematician.end);
+
+// let x_before = before_points.first().map(|p| p.x()).unwrap_or_default();
+// let y_before = before_points.first().map(|p| p.y()).unwrap_or_default();
+// let x_after = after_points.first().map(|p| p.x()).unwrap_or_default();
+// let y_after = after_points.first().map(|p| p.y()).unwrap_or_default();
+
+// assert_ne!(x_before, x_after);
+// assert_ne!(y_before, y_after);
+// }
+// }
 
 #[cfg(test)]
 mod tests;

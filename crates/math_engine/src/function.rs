@@ -5,6 +5,7 @@ use symb_anafis::diff;
 use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 
 #[wasm_bindgen]
+#[derive(Debug)]
 pub struct Function {
     function: String,
     points_normalised: Vec<PointResult>,
@@ -15,7 +16,6 @@ pub struct Function {
     top: f64,
     bot: f64,
 }
-
 
 #[cfg(test)]
 impl Function {
@@ -39,7 +39,6 @@ impl Function {
         self.bot
     }
 }
-
 
 #[wasm_bindgen]
 impl Function {
