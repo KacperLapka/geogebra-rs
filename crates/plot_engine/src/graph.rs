@@ -26,8 +26,6 @@ const CURVE_X_START: f32 = -1.0;
 const CURVE_X_STEP: f32 = 2.0 / CURVE_SAMPLE_COUNT as f32;
 /// Stroke width of the curve in clip-space units.
 const CURVE_WIDTH: f32 = 0.008;
-/// Colour applied to every curve vertex.
-const CURVE_COLOR: [f32; 3] = [1.0, 0.0, 0.0];
 
 /// Converts y samples into a polyline spanning clip space.
 ///
@@ -73,25 +71,6 @@ pub fn points_raw_to_path(points: &Vec<f32>) -> Option<Path> {
     Some(builder.build())
 }
 
-/// Tessellates a curve path into a triangle list with the plot's stroke style.
-pub fn tessellate_curve(path: &Path) -> VertexBuffers<Vertex, u16> {
-    let mut geometry = VertexBuffers::new();
-    let mut tessellator = StrokeTessellator::new();
-
-    tessellator
-        .tessellate_path(
-            path,
-            &StrokeOptions::default().with_line_width(CURVE_WIDTH),
-            &mut BuffersBuilder::new(&mut geometry, |vertex: StrokeVertex| Vertex {
-                position: [vertex.position().x, vertex.position().y, 0.0],
-                color: CURVE_COLOR,
-            }),
-        )
-        .expect("curve tessellation should not fail for a valid path");
-
-    geometry
-}
-
 pub fn tessellate_curves(curves: &[Curve]) -> VertexBuffers<Vertex, u16> {
     let mut geometry = VertexBuffers::new();
     let mut tessellator = StrokeTessellator::new();
@@ -104,7 +83,7 @@ pub fn tessellate_curves(curves: &[Curve]) -> VertexBuffers<Vertex, u16> {
                     &StrokeOptions::default().with_line_width(CURVE_WIDTH),
                     &mut BuffersBuilder::new(&mut geometry, |vertex: StrokeVertex| Vertex {
                         position: [vertex.position().x, vertex.position().y, 0.0],
-                        color: CURVE_COLOR,
+                        color: curve.color,
                     }),
                 )
                 .expect("curve tessellation should not fail for a valid path");

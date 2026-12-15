@@ -10,6 +10,8 @@ const GRID_LINE_SPACING: f32 = 0.1;
 const GRID_EXTENT: f32 = GRID_HALF_INTERVALS as f32 * GRID_LINE_SPACING;
 /// Colour applied to every grid vertex.
 const GRID_COLOR: [f32; 3] = [0.5, 0.5, 0.5];
+/// Colour applied to axis
+const AXIS_COLOR: [f32; 3] = [0.0, 0.0, 0.0];
 
 /// Builds the grid as vertical and horizontal line segments spanning clip space.
 ///

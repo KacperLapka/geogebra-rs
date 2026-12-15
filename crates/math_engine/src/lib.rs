@@ -149,7 +149,9 @@ impl Mathematician {
             .ok_or_else(|| JsValue::from_str("End range not set!"))?;
 
         let builder_d = Builder::new(&self.derivative, ["x"]);
-        let func_d = builder_d.compile().expect("Failed to compile derivative.");
+        let func_d = builder_d
+            .compile()
+            .map_err(|err| format!("Failed to compile function '{}': {err:?}", self.function))?;
         let slope_result = func_d([Complex::new(self.x0, 0.0)]);
         let slope = if slope_result.re.is_finite() {
             slope_result.re
@@ -202,15 +204,13 @@ impl Mathematician {
             let p1_f = &pts_f[i];
             let p1_c = &pts_c[i];
             let p1_i = &pts_i[i];
-
+            
             if p1_f.y.abs() < tolerance {
                 self.roots.push(p1_f.x);
             }
-
             if p1_c.y.abs() < tolerance {
                 self.criticals.push(p1_c.x);
             }
-
             if p1_i.y.abs() < tolerance {
                 self.inflections.push(p1_i.x);
             }

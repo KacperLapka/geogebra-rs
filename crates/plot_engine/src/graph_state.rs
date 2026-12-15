@@ -19,6 +19,8 @@ pub struct Curve {
 pub struct GraphState {
     pub changed: bool,
     pub curves: Vec<Curve>,
+    pub offset: (f64, f64),
+    pub zoom: f64,
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
@@ -28,6 +30,8 @@ impl GraphState {
         Self {
             changed: false,
             curves: Vec::new(),
+            offset: (0.0, 0.0),
+            zoom: 0.0,
         }
     }
 
@@ -59,10 +63,13 @@ impl GraphState {
 
     pub fn push_function(
         &mut self,
-        mathematician: Mathematician,
+        mut mathematician: Mathematician,
         color: [f32; 3],
     ) -> Result<u8, PlotError> {
         let id = self.get_free_id()?;
+        mathematician
+            .add_offset(self.offset.0, self.offset.1)
+            .map_err(math_error)?;
         let new_curve = Curve {
             id,
             mathematician,
@@ -71,13 +78,6 @@ impl GraphState {
         self.curves.push(new_curve);
         self.changed = true;
         Ok(id)
-    }
-
-    pub fn list_functions(&self) -> Vec<(u8, String)> {
-        self.curves
-            .iter()
-            .map(|el| (el.id, el.mathematician.function()))
-            .collect()
     }
 
     /// Pans and shifts the active function.
@@ -95,6 +95,9 @@ impl GraphState {
                 .map_err(math_error)?;
         }
 
+        self.offset.0 += x_shift;
+        self.offset.1 += y_shift;
+
         self.changed = true;
         Ok(())
     }
@@ -111,8 +114,19 @@ impl GraphState {
         for el in self.curves.iter_mut() {
             el.mathematician.zoom(factor).map_err(math_error)?;
         }
+        self.zoom += factor;
         self.changed = true;
         Ok(())
+    }
+
+    pub fn remove(&mut self, id: u8) -> Result<(), PlotError> {
+        for (i, curve) in self.curves.iter().enumerate() {
+            if curve.id == id {
+                self.curves.remove(i);
+                return Ok(());
+            }
+        }
+        Err(PlotError::NotFound)
     }
 }
 
@@ -177,7 +191,7 @@ mod tests {
 
         assert!(!state.changed);
         assert!(state.curves.is_empty());
-        assert!(state.list_functions().is_empty());
+        //assert!(state.list_functions().is_empty());
     }
 
     #[test]
@@ -198,7 +212,7 @@ mod tests {
         assert_eq!(state.curves[1].id, second);
         assert_eq!(state.curves[1].color, blue);
         assert_eq!(
-            state.list_functions(),
+            //state.list_functions(),
             vec![(0, "x".to_owned()), (1, "x^2".to_owned())]
         );
     }
@@ -264,7 +278,7 @@ mod tests {
         assert_eq!(result, Err(PlotError::Math("injected".to_owned())));
         assert!(!state.changed);
         assert!(state.curves.is_empty());
-        assert!(state.list_functions().is_empty());
+        //assert!(state.list_functions().is_empty());
     }
 
     #[test]
@@ -308,7 +322,7 @@ mod tests {
         }
         assert_eq!(
             state
-                .list_functions()
+                //.list_functions()
                 .into_iter()
                 .map(|(_, name)| name)
                 .collect::<Vec<_>>(),
