@@ -96,6 +96,77 @@
 	// Wykrywa samodzielną zmienną `a` (nie część słowa np. `tan` czy `abs`)
 	let maParametrA = $derived(/\ba\b/.test(funkcja));
 
+	let pokazStyczna = $state(true);
+	let kolorStycznej = $state('#ef4444');
+	let tangentGraphId = $state<number | null>(null);
+	let tangentMathInstance: Function | null = null;
+
+	function usunStycznaZWykresu() {
+		if (plotEngine && tangentGraphId !== null) {
+			try {
+				plotEngine.removeFromGraph(tangentGraphId);
+			} catch {
+				// ignorujemy, jeśli już usunięto
+			}
+		}
+		tangentGraphId = null;
+
+		if (tangentMathInstance) {
+			try {
+				tangentMathInstance.free();
+			} catch {
+				// ignorujemy błędy zwalniania
+			}
+			tangentMathInstance = null;
+		}
+	}
+
+	function zbudujWzorStycznej(x0: number, y0: number, nachylenie: number): string {
+		const m = Number.isFinite(nachylenie) ? nachylenie : 0;
+		const b = y0 - m * x0;
+		return `(${m.toFixed(6)}) * x + (${b.toFixed(6)})`;
+	}
+
+	function zsynchronizujStyczna() {
+		usunStycznaZWykresu();
+		if (!plotEngine || !wasmGotowy || !pokazStyczna || !wynik) return;
+		if (typeof punktX !== 'number' || !Number.isFinite(punktX)) return;
+
+		const y0 = ocenWyrazenieWX(wynik.wzorPodstawiony, punktX);
+		const m = ocenWyrazenieWX(wynik.pochodna, punktX);
+		if (y0 === null || m === null) return;
+
+		try {
+			const wzor = zbudujWzorStycznej(punktX, y0, m);
+			const mInst = new Function(wzor);
+			mInst.start = -10;
+			mInst.end = 10;
+			mInst.to_points();
+			tangentMathInstance = mInst;
+			tangentGraphId = plotEngine.addToGraph(mInst, hexToRgb255(kolorStycznej, [239, 68, 68]));
+		} catch {
+			// ignorujemy błędy parsera przy nietypowych wzorach
+		}
+	}
+
+	function handlePunktXInput(e: Event) {
+		const raw = (e.currentTarget as HTMLInputElement).value;
+		if (raw.trim() === '' || raw === '-' || raw === '+' || raw.endsWith('.')) {
+			return;
+		}
+		const parsed = Number(raw);
+		if (!Number.isFinite(parsed)) return;
+		punktX = parsed;
+		zsynchronizujStyczna();
+	}
+
+	function handlePunktXBlur() {
+		if (typeof punktX !== 'number' || !Number.isFinite(punktX)) {
+			punktX = 0;
+		}
+		zsynchronizujStyczna();
+	}
+
 	function podstawParametrA(wzor: string, wartoscA: number): string {
 		if (!/\ba\b/.test(wzor)) return wzor.trim();
 		const sformatowaneA = Number.isInteger(wartoscA)
@@ -273,7 +344,7 @@
 
 	// Bezpieczna ewaluacja prostego wyrażenia w punkcie x pod podgląd w "Point analysis"
 	function ocenWyrazenieWX(wzor: string, xVal: number): number | null {
-		if (!wzor.trim()) return null;
+		if (!wzor.trim() || typeof xVal !== 'number' || !Number.isFinite(xVal)) return null;
 		try {
 			const expr = wzor
 				.replace(/\^/g, '**')
@@ -287,7 +358,9 @@
 				.replace(/\bpi\b/gi, 'Math.PI')
 				.replace(/\be\b/g, 'Math.E');
 
-			const fn = new globalThis.Function('x', `"use strict"; return (${expr});`) as unknown as (x: number) => number;
+			const fn = new globalThis.Function('x', `"use strict"; return (${expr});`) as unknown as (
+				x: number
+			) => number;
 			const res = fn(xVal);
 			return typeof res === 'number' && Number.isFinite(res) ? res : null;
 		} catch {
@@ -315,6 +388,7 @@
 			plotEngine.removeFromGraph(item.id);
 		}
 		wyczyscInstancjeMath();
+		usunStycznaZWykresu();
 	}
 
 	function zbudujMath(wzor: string): Function {
@@ -393,6 +467,7 @@
 			const factor = e.deltaY < 0 ? 0.9 : 1.1;
 			try {
 				plotEngine.zoom(factor);
+				zsynchronizujStyczna();
 			} catch (err) {
 				console.error('Błąd zoom:', err);
 			}
@@ -438,6 +513,7 @@
 
 		try {
 			plotEngine.addOffset(dx, dy);
+			zsynchronizujStyczna();
 		} catch (err) {
 			console.error('Błąd addOffset:', err);
 		}
@@ -476,6 +552,7 @@
 		};
 
 		zsynchronizujWykres(wzorPodstawiony, pochodna, drugaPochodna);
+		zsynchronizujStyczna();
 	}
 
 	function wyslijDoObliczenia(e?: SubmitEvent) {
@@ -523,6 +600,7 @@
 	function odswiezWarstwy() {
 		if (wynik) {
 			zsynchronizujWykres(wynik.wzorPodstawiony, wynik.pochodna, wynik.drugaPochodna);
+			zsynchronizujStyczna();
 		}
 	}
 
@@ -537,6 +615,7 @@
 		if (!wasmGotowy || !plotEngine) return;
 		try {
 			plotEngine.zoom(factor);
+			zsynchronizujStyczna();
 		} catch (err) {
 			console.error('Błąd zoom:', err);
 		}
@@ -548,6 +627,7 @@
 		parametrA = 1;
 		if (wynik) {
 			zsynchronizujWykres(wynik.wzorPodstawiony, wynik.pochodna, wynik.drugaPochodna);
+			zsynchronizujStyczna();
 		}
 	}
 </script>
@@ -671,6 +751,17 @@
 				/>
 				<span>f''(x)</span>
 			</label>
+
+			<label class="warstwa-chip">
+				<input type="checkbox" bind:checked={pokazStyczna} onchange={zsynchronizujStyczna} />
+				<input
+					type="color"
+					bind:value={kolorStycznej}
+					oninput={zsynchronizujStyczna}
+					aria-label="Kolor stycznej"
+				/>
+				<span>Styczna</span>
+			</label>
 		</div>
 
 		{#if blad}
@@ -762,10 +853,18 @@
 						<span class="karta-tytul">ANALIZA PUNKTU</span>
 					</div>
 
-					<div class="suwak-x-wiersz">
-						<label for="suwak-x">x</label>
-						<input id="suwak-x" type="range" min="-10" max="10" step="0.1" bind:value={punktX} />
-						<span class="badge-wartosc">{formatujLiczbe(punktX, 2)}</span>
+					<div class="input-x-wiersz">
+						<label for="input-x">Punkt x₀ =</label>
+						<input
+							id="input-x"
+							type="number"
+							step="0.1"
+							min="-10"
+							max="10"
+							value={punktX}
+							oninput={handlePunktXInput}
+							onblur={handlePunktXBlur}
+						/>
 					</div>
 
 					<dl class="lista-cech">
@@ -1021,6 +1120,12 @@
 		margin-bottom: 6px;
 	}
 
+	.suwak-parametru-a input[type='range'] {
+		width: 100%;
+		accent-color: #4f46e5;
+		cursor: pointer;
+	}
+
 	.badge-wartosc {
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 		font-size: 0.82rem;
@@ -1218,18 +1323,37 @@
 		color: #0f172a;
 	}
 
-	.suwak-x-wiersz {
+	.input-x-wiersz {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
 		gap: 10px;
 		margin-bottom: 14px;
 	}
 
-	.suwak-x-wiersz input[type='range'],
-	.suwak-parametru-a input[type='range'] {
+	.input-x-wiersz label {
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: #334155;
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	}
+
+	.input-x-wiersz input[type='number'] {
 		flex: 1;
-		accent-color: #4f46e5;
-		cursor: pointer;
+		min-width: 0;
+		padding: 7px 10px;
+		font-size: 0.95rem;
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		color: #0f172a;
+		background: #f8fafc;
+		border: 1px solid #cbd5e1;
+		border-radius: 8px;
+		outline: none;
+	}
+
+	.input-x-wiersz input[type='number']:focus {
+		border-color: #4f46e5;
+		background: #ffffff;
 	}
 
 	.lista-cech {
