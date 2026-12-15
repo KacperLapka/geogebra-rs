@@ -1,9 +1,14 @@
 mod routes;
 mod store;
 
-use axum::{Router, routing::get};
+use axum::{
+    Router,
+    http::{HeaderValue, Method, header::CONTENT_TYPE},
+    routing::{get, post},
+};
 use std::sync::Arc;
 use tokio::net::TcpListener;
+use tower_http::cors::CorsLayer;
 
 #[tokio::main]
 async fn main() {
@@ -28,11 +33,20 @@ async fn main() {
     //so that it can be safely used across threads
     let state = Arc::new(store::Store::new(pool));
 
+    let cors = CorsLayer::new()
+        .allow_origin([
+            "http://localhost:5173".parse::<HeaderValue>().unwrap(),
+            "http://127.0.0.1:5173".parse::<HeaderValue>().unwrap(),
+        ])
+        .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+        .allow_headers([CONTENT_TYPE]);
+
     //making the router and mapping http routes to handlers
     let app = Router::new()
-        .route("/api/workspaces", axum::routing::post(routes::save))
+        .route("/api/workspaces", post(routes::save))
         .route("/api/workspaces/{slug}", get(routes::load))
-        .with_state(state);
+        .with_state(state)
+        .layer(cors);
 
     //binding the tcp listener to localhost port: for testing
     let listener = TcpListener::bind("127.0.0.1:3000")

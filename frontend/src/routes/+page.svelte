@@ -3,6 +3,38 @@
 	import initPlot, { PlotEngine, Mathematician, Function } from '#lib/pkg_plot/plot_engine.js';
 	import plotWasmUrl from '#lib/pkg_plot/plot_engine_bg.wasm?url';
 
+	const API_BASE = 'http://127.0.0.1:3000';
+
+	type StanWarstwy = {
+		visible: boolean;
+		color: string;
+	};
+
+	type StanPrzestrzeni = {
+		version: number;
+		expression: string;
+		paramA: number;
+		pointX: number;
+		layers: {
+			f: StanWarstwy;
+			df: StanWarstwy;
+			d2f: StanWarstwy;
+		};
+		view: {
+			zoomSteps: number;
+			panX: number;
+			panY: number;
+		};
+	};
+
+	let zoomSteps = $state(0);
+	let panX = $state(0);
+	let panY = $state(0);
+
+	let shareUrl = $state('');
+	let zapisywanieShare = $state(false);
+	let bladShare = $state<string | null>(null);
+
 	type WynikObliczen = {
 		wzorZrodlowy: string;
 		wzorPodstawiony: string;
@@ -98,6 +130,147 @@
 		return `${sformatowane.slice(0, maxElementow).join(', ')} (+${sformatowane.length - maxElementow})`;
 	}
 
+	function zbudujStanPrzestrzeni(): StanPrzestrzeni {
+		return {
+			version: 1,
+			expression: funkcja,
+			paramA: parametrA,
+			pointX: punktX,
+			layers: {
+				f: { visible: pokazFunkcje, color: kolorFunkcji },
+				df: { visible: pokazPochodna, color: kolorPochodnej },
+				d2f: { visible: pokazDrugaPochodna, color: kolorDrugiejPochodnej }
+			},
+			view: {
+				zoomSteps,
+				panX,
+				panY
+			}
+		};
+	}
+
+	async function kliknijShare() {
+		if (zapisywanieShare) return;
+		bladShare = null;
+		zapisywanieShare = true;
+
+		try {
+			const res = await fetch(`${API_BASE}/api/workspaces`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(zbudujStanPrzestrzeni())
+			});
+
+			if (!res.ok) {
+				throw new Error(`HTTP ${res.status}`);
+			}
+
+			const data = (await res.json()) as { slug?: string };
+			if (!data.slug) {
+				throw new Error('Brak slug w odpowiedzi API');
+			}
+
+			const url = new URL(window.location.href);
+			url.searchParams.set('w', data.slug);
+			shareUrl = url.toString();
+
+			try {
+				await navigator.clipboard.writeText(shareUrl);
+				skopiowanoShare = true;
+				setTimeout(() => {
+					skopiowanoShare = false;
+				}, 1500);
+			} catch {
+				// Schowek może być zablokowany — link i tak jest widoczny w polu input
+			}
+		} catch (e) {
+			console.error('Błąd zapisu przestrzeni roboczej:', e);
+			bladShare = 'Nie udało się wygenerować linku udostępniania.';
+		} finally {
+			zapisywanieShare = false;
+		}
+	}
+
+	async function wczytajPrzestrzenZUrl() {
+		const params = new URLSearchParams(window.location.search);
+		const slug = params.get('w')?.trim();
+		if (!slug || !wasmGotowy || !plotEngine) return;
+
+		blad = null;
+		try {
+			const res = await fetch(`${API_BASE}/api/workspaces/${encodeURIComponent(slug)}`);
+			if (!res.ok) {
+				blad =
+					res.status === 404
+						? 'Nie znaleziono zapisanej przestrzeni roboczej dla tego linku.'
+						: `Błąd odczytu przestrzeni roboczej (HTTP ${res.status}).`;
+				return;
+			}
+
+			const stan = (await res.json()) as Partial<StanPrzestrzeni>;
+			if (typeof stan.expression === 'string') {
+				funkcja = stan.expression;
+			}
+			if (typeof stan.paramA === 'number' && Number.isFinite(stan.paramA)) {
+				parametrA = stan.paramA;
+			}
+			if (typeof stan.pointX === 'number' && Number.isFinite(stan.pointX)) {
+				punktX = stan.pointX;
+			}
+			if (stan.layers) {
+				if (typeof stan.layers.f?.visible === 'boolean') pokazFunkcje = stan.layers.f.visible;
+				if (typeof stan.layers.f?.color === 'string') kolorFunkcji = stan.layers.f.color;
+				if (typeof stan.layers.df?.visible === 'boolean') pokazPochodna = stan.layers.df.visible;
+				if (typeof stan.layers.df?.color === 'string') kolorPochodnej = stan.layers.df.color;
+				if (typeof stan.layers.d2f?.visible === 'boolean')
+					pokazDrugaPochodna = stan.layers.d2f.visible;
+				if (typeof stan.layers.d2f?.color === 'string')
+					kolorDrugiejPochodnej = stan.layers.d2f.color;
+			}
+
+			const czysta = funkcja.trim();
+			if (czysta) {
+				const podstawiony = podstawParametrA(czysta, parametrA);
+				wykonajObliczeniaDlaWzorow(czysta, podstawiony);
+			}
+
+			zoomSteps = 0;
+			panX = 0;
+			panY = 0;
+
+			if (stan.view) {
+				const targetZoom =
+					typeof stan.view.zoomSteps === 'number' && Number.isFinite(stan.view.zoomSteps)
+						? Math.trunc(stan.view.zoomSteps)
+						: 0;
+				const stepFactor = targetZoom < 0 ? 0.85 : 1.15;
+				for (let i = 0; i < Math.abs(targetZoom); i++) {
+					plotEngine.zoom(stepFactor);
+				}
+				zoomSteps = targetZoom;
+
+				const targetPanX =
+					typeof stan.view.panX === 'number' && Number.isFinite(stan.view.panX)
+						? stan.view.panX
+						: 0;
+				const targetPanY =
+					typeof stan.view.panY === 'number' && Number.isFinite(stan.view.panY)
+						? stan.view.panY
+						: 0;
+				if (targetPanX !== 0 || targetPanY !== 0) {
+					plotEngine.addOffset(targetPanX, targetPanY);
+				}
+				panX = targetPanX;
+				panY = targetPanY;
+			}
+
+			shareUrl = window.location.href;
+		} catch (e) {
+			console.error('Błąd odczytu przestrzeni roboczej z URL:', e);
+			blad = 'Nie udało się pobrać przestrzeni roboczej z serwera.';
+		}
+	}
+
 	// Bezpieczna ewaluacja prostego wyrażenia w punkcie x pod podgląd w "Point analysis"
 	function ocenWyrazenieWX(wzor: string, xVal: number): number | null {
 		if (!wzor.trim()) return null;
@@ -114,7 +287,7 @@
 				.replace(/\bpi\b/gi, 'Math.PI')
 				.replace(/\be\b/g, 'Math.E');
 
-			const fn = new Function('x', `"use strict"; return (${expr});`) as (x: number) => number;
+			const fn = new globalThis.Function('x', `"use strict"; return (${expr});`) as unknown as (x: number) => number;
 			const res = fn(xVal);
 			return typeof res === 'number' && Number.isFinite(res) ? res : null;
 		} catch {
@@ -204,6 +377,7 @@
 				await initPlot(plotWasmUrl);
 				plotEngine = new PlotEngine('canvas');
 				wasmGotowy = true;
+				await wczytajPrzestrzenZUrl();
 			} catch (e) {
 				console.error('Błąd ładowania modułów WASM:', e);
 				blad = 'Nie udało się zainicjalizować silnika WASM.';
@@ -375,13 +549,6 @@
 		if (wynik) {
 			zsynchronizujWykres(wynik.wzorPodstawiony, wynik.pochodna, wynik.drugaPochodna);
 		}
-	}
-
-	function kliknijShare() {
-		skopiowanoShare = true;
-		setTimeout(() => {
-			skopiowanoShare = false;
-		}, 1200);
 	}
 </script>
 
@@ -631,11 +798,26 @@
 					</div>
 
 					<div class="share-wiersz">
-						<input type="text" readonly value={SHARE_PLACEHOLDER} aria-label="Share" />
-						<button type="button" class="secondary mala-btn" onclick={kliknijShare}>
-							{skopiowanoShare ? 'Copied' : 'Copy'}
+						<input
+							type="text"
+							readonly
+							value={shareUrl || SHARE_PLACEHOLDER}
+							placeholder={SHARE_PLACEHOLDER}
+							aria-label="Share"
+						/>
+						<button
+							type="button"
+							class="secondary mala-btn"
+							onclick={kliknijShare}
+							disabled={zapisywanieShare}
+						>
+							{zapisywanieShare ? 'Saving...' : skopiowanoShare ? 'Copied' : 'Copy'}
 						</button>
 					</div>
+
+					{#if bladShare}
+						<p class="komunikat blad" style="margin-top: 8px; margin-bottom: 0;">{bladShare}</p>
+					{/if}
 				</section>
 			</aside>
 		{/if}
