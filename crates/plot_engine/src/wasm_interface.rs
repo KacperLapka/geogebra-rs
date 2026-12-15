@@ -27,6 +27,11 @@ use crate::error::PlotError;
 use crate::graph_state::GraphState;
 
 fn rgb_to_color(rgb: Vec<f32>) -> Result<[f32; 3], PlotError> {
+    for channel in rgb.iter() {
+        if *channel < 0.0 || *channel > 255.0 || !channel.is_finite() {
+            return Err(PlotError::InvalidColor);
+        }
+    }
     match rgb.as_slice() {
         [r, g, b] => Ok([r / 255.0, g / 255.0, b / 255.0]),
         _ => Err(PlotError::InvalidColor),
