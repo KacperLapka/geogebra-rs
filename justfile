@@ -17,6 +17,8 @@ setup:
     command -v wasm-pack >/dev/null || { echo "wasm-pack not found; install it with: cargo install wasm-pack"; exit 1; }
     rustup target add wasm32-unknown-unknown
     npm --prefix frontend ci
+    npm --prefix e2e ci
+    npm --prefix e2e run browsers:install
 
 # Build both WASM engines into the paths SvelteKit imports.
 wasm:
@@ -59,11 +61,38 @@ fmt:
     cargo fmt --all
     npm --prefix frontend run format
 
+# Rust unit tests for the whole workspace (host targets).
+test-unit:
+    cargo test --workspace
+
+# Frontend unit tests (vitest).
+test-unit-front:
+    npm --prefix frontend test
+
+# WASM-only tests: wasm_interface and the JsValue conversions, under node.
+test-wasm:
+    wasm-pack test --node crates/plot_engine
+
+# API end-to-end test: brings Postgres up, builds and runs the API, asserts on it.
+test-api:
+    ./scripts/test-api.sh
+
+# End-to-end tests (Playwright + Cucumber); browsers come from `setup`.
+test-e2e:
+    npm --prefix e2e test
+
+# End-to-end tests without the scenarios tagged @unimplemented.
+test-e2e-implemented:
+    npm --prefix e2e run test:implemented
+
+# Unit tests for Rust, frontend and WASM.
+test: test-unit test-unit-front test-wasm
+
 # Fast local checks; no production bundle.
 check:
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets -- -D warnings
-    cargo test --workspace
+    just test-unit test-unit-front
     cargo check -p math_engine -p plot_engine --target wasm32-unknown-unknown
     npm --prefix frontend run check
     npm --prefix frontend run lint
