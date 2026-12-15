@@ -2,6 +2,7 @@ use serde_json::Value;
 use sqlx::PgPool;
 
 //web compliant alphabet
+pub(crate)
 const SLUG_ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 #[derive(Clone)]
@@ -102,6 +103,7 @@ impl Store {
     }
 }
 
+pub(crate)
 fn mint_slug() -> String {
     let n: u64 = rand::random::<u64>() & 0xFFFF_FFFF_FFFF; //mask the lower 48 bits
     let mut out = [b'A'; 8];
@@ -117,5 +119,38 @@ fn is_unique_violation(e: &sqlx::Error) -> bool {
     match e {
         sqlx::Error::Database(dbe) => dbe.code().is_some_and(|code| code == "23505"),
         _ => false,
+    }
+}
+
+
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+	use crate::routes::{is_slug, save};
+    use axum::{Json, extract::State, http::StatusCode};
+    use std::sync::Arc;
+
+    #[test]
+    fn is_slug_accepts_valid_and_rejects_invalid() {
+        assert!(is_slug("AbCd_1-9"));
+        assert!(!is_slug("short"));
+        assert!(!is_slug("toolong123"));
+        assert!(!is_slug("bad/slug"));
+        assert!(!is_slug("bad!slug"));
+    }
+
+    #[tokio::test]
+    async fn save_rejects_non_object_json() {
+        let pool = PgPool::connect_lazy("postgres://myuser:mysecretpassword@localhost:5432/mydb")
+            .unwrap();
+        let store = Arc::new(Store::new(pool));
+
+        let err = save(State(store), Json(serde_json::json!(["not", "an", "object"])))
+            .await
+            .unwrap_err();
+
+        assert_eq!(err, StatusCode::BAD_REQUEST);
     }
 }
